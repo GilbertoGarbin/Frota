@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { FormAbastecimentoGestor, FormDespesaGestor, FormDocumentoGestor } from '@/components/gestor/lancamentos-viagem';
@@ -26,6 +26,7 @@ import {
   type Recebimento,
 } from '@/services/financeiro.service';
 import { enviarDocumentoGestor, excluirAbastecimentoGestor, excluirDespesaGestor } from '@/services/lancamentos-gestor.service';
+import { kmAtualDoVeiculo } from '@/services/veiculos.service';
 import {
   atualizarComplementoGestor,
   atualizarViagem,
@@ -681,6 +682,20 @@ function FormOperacao({ operacao, viagem, faltaCanhoto, aoConcluir, aoCancelar }
   // já subiu numa tentativa anterior (finalizar falhou depois): não envia de novo
   const [canhotoEnviado, setCanhotoEnviado] = useState(false);
   const pedeCanhoto = !iniciar && faltaCanhoto;
+
+  // Ao iniciar, o km já vem com o último km conhecido do caminhão (o gestor confere e troca se preciso)
+  useEffect(() => {
+    if (!iniciar || !viagem.veiculo_id) return;
+    let ativo = true;
+    kmAtualDoVeiculo(viagem.veiculo_id)
+      .then((kmAtual) => {
+        if (ativo && kmAtual !== null) setKm((atual) => atual || mascararInteiro(String(Math.round(kmAtual))));
+      })
+      .catch(() => {});
+    return () => {
+      ativo = false;
+    };
+  }, [iniciar, viagem.veiculo_id]);
 
   async function confirmar() {
     const kmLido = lerDecimal(km);

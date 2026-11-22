@@ -22,6 +22,13 @@ export async function listarVeiculos(): Promise<Veiculo[]> {
   return data;
 }
 
+/** Último km conhecido do caminhão (o banco mantém pelo maior km de viagens e abastecimentos). */
+export async function kmAtualDoVeiculo(id: string): Promise<number | null> {
+  const { data, error } = await supabase.from('veiculos').select('km_atual').eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data?.km_atual ?? null;
+}
+
 export async function salvarVeiculo(id: string | null, dados: DadosVeiculo): Promise<void> {
   const { error } = id
     ? await supabase.from('veiculos').update(dados).eq('id', id)

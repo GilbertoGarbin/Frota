@@ -8,6 +8,7 @@ import { Campo } from '@/components/ui/campo';
 import { CampoData } from '@/components/ui/campo-data';
 import { Seletor } from '@/components/ui/seletor';
 import { useMotorista, type DadosNovaViagem } from '@/context/MotoristaContext';
+import { kmSugerido } from '@/services/motorista.service';
 import { percentualDe } from '@/utils/dinheiro';
 import { mensagemDeErro } from '@/utils/erros';
 import { formatarData, formatarDecimal, formatarMoeda, hojeIso, lerData, lerDecimal, mascararDecimal } from '@/utils/formato';
@@ -28,7 +29,10 @@ export default function NovaViagem() {
   const [origem, setOrigem] = useState(editando?.origem ?? '');
   const [destino, setDestino] = useState(editando?.destino ?? '');
   const [carga, setCarga] = useState(editando?.carga ?? '');
-  const [km, setKm] = useState('');
+  // km inicial começa com o último km conhecido do veículo escolhido; depois de digitado, vale o digitado
+  const [kmDigitado, setKmDigitado] = useState<string | null>(null);
+  const sugerido = kmSugerido(perfil.veiculos, viagens, veiculoId);
+  const km = kmDigitado ?? (sugerido === null ? '' : formatarDecimal(sugerido, 0));
   const [frete, setFrete] = useState(editando ? formatarDecimal(editando.valor_frete) : '');
   const [observacoes, setObservacoes] = useState(editando?.observacoes ?? '');
   const [erro, setErro] = useState<string | null>(null);
@@ -134,9 +138,9 @@ export default function NovaViagem() {
             <>
               <Campo
                 rotulo="Km inicial"
-                ajuda="Só para iniciar agora: odômetro do veículo na saída."
+                ajuda="Só para iniciar agora: odômetro do veículo na saída. Já vem com o último km conhecido do caminhão; confira no painel."
                 value={km}
-                onChangeText={setKm}
+                onChangeText={setKmDigitado}
                 keyboardType="numeric"
                 inputMode="decimal"
               />

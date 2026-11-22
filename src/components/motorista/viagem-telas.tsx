@@ -32,6 +32,7 @@ import { useCarregar } from '@/hooks/use-carregar';
 import {
   buscarParadaSugerida,
   buscarRegistrosDaViagem,
+  kmSugerido,
   type Registro,
   type ViagemMotorista,
 } from '@/services/motorista.service';
@@ -51,7 +52,10 @@ export function ConfirmarViagem({ viagem }: Props) {
   const { perfil, iniciarViagem, viagens } = useMotorista();
   const comissionado = useComissionado();
   const veiculo = perfil.veiculos.find((v) => v.id === viagem.veiculo_id);
-  const [km, setKm] = useState(veiculo ? formatarDecimal(veiculo.km_atual, 0) : '');
+  const [km, setKm] = useState(() => {
+    const sugerido = kmSugerido(perfil.veiculos, viagens, viagem.veiculo_id);
+    return sugerido === null ? '' : formatarDecimal(sugerido, 0);
+  });
   const [erro, setErro] = useState<string | null>(null);
   const [iniciando, setIniciando] = useState(false);
   const buscarParada = useCallback(() => buscarParadaSugerida(viagem.id), [viagem.id]);

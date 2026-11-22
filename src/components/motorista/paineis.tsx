@@ -12,7 +12,7 @@ import { CampoData } from '@/components/ui/campo-data';
 import { Segmentado } from '@/components/ui/segmentado';
 import { CATEGORIAS_DESPESA, COMBUSTIVEIS, despesaExigeComprovante, PAGAMENTOS, type Combustivel } from '@/constants/lancamentos';
 import { Cores, Espaco, Raio } from '@/constants/tema';
-import { avisoKmRodado } from '@/constants/viagem';
+import { avisoKmRodado, conferirKmAbastecimento } from '@/constants/viagem';
 import { useMotorista } from '@/context/MotoristaContext';
 import type { Anexo } from '@/services/anexo.service';
 import type { Registro, ViagemMotorista } from '@/services/motorista.service';
@@ -81,6 +81,7 @@ export function PainelAbastecimento({ viagem, aoFechar }: PropsPainel) {
   const { erro, setErro, salvando, enviar } = useEnvio(aoFechar);
   const [data, setData] = useState(formatarData(hojeIso()));
   const [km, setKm] = useState('');
+  const [kmConferido, setKmConferido] = useState<number | null>(null);
   const [posto, setPosto] = useState('');
   const [combustivel, setCombustivel] = useState<Combustivel>('diesel_s10');
   const [litros, setLitros] = useState('');
@@ -123,8 +124,12 @@ export function PainelAbastecimento({ viagem, aoFechar }: PropsPainel) {
     const kmLido = lerDecimal(km);
     if (!dataIso) return setErro('Data inválida. Use dia/mês/ano.');
     if (kmLido === null || Number.isNaN(kmLido)) return setErro('Informe o km do odômetro.');
-    if (viagem.km_inicial !== null && kmLido < viagem.km_inicial) {
-      return setErro(`O km não pode ser menor que o km inicial da viagem (${formatarKm(viagem.km_inicial)}).`);
+    const conferencia = conferirKmAbastecimento(viagem, kmLido);
+    if (conferencia && 'erro' in conferencia) return setErro(conferencia.erro);
+    // km fora do normal: avisa uma vez; salvar de novo com o mesmo número confirma
+    if (conferencia && kmConferido !== kmLido) {
+      setKmConferido(kmLido);
+      return setErro(conferencia.aviso);
     }
     if (!litrosLidos || Number.isNaN(litrosLidos)) return setErro('Informe os litros.');
     if (!precoLido || Number.isNaN(precoLido)) return setErro('Informe o preço por litro.');

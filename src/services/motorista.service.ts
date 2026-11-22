@@ -107,6 +107,18 @@ export async function lerDadosLocais(): Promise<DadosLocais> {
 // ---------------------------------------------------------------------------
 
 /**
+ * Km para sugerir na saída: o maior entre o km atual do caminhão e o km final das viagens dele
+ * que estão no aparelho (a última pode ter sido finalizada sem sinal e o servidor ainda não sabe).
+ */
+export function kmSugerido(veiculos: VeiculoResumo[], viagens: ViagemMotorista[], veiculoId: string | null): number | null {
+  if (!veiculoId) return null;
+  const kms = viagens.filter((v) => v.veiculo_id === veiculoId && v.km_final !== null).map((v) => v.km_final as number);
+  const atual = veiculos.find((v) => v.id === veiculoId)?.km_atual;
+  if (atual !== null && atual !== undefined) kms.push(atual);
+  return kms.length > 0 ? Math.max(...kms) : null;
+}
+
+/**
  * Frete, comissão e adiantamento da viagem em andamento, somando os lançamentos que estão no
  * aparelho (enviados ou não). É o que permite ver o saldo mudar na hora, mesmo sem sinal.
  * O servidor faz a mesma conta e é quem vale depois da sincronização.

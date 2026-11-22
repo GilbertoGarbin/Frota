@@ -13,6 +13,7 @@ import { Segmentado } from '@/components/ui/segmentado';
 import { Seletor } from '@/components/ui/seletor';
 import { CATEGORIAS_DESPESA, COMBUSTIVEIS, despesaExigeComprovante, PAGAMENTOS, type Combustivel } from '@/constants/lancamentos';
 import { Cores, Espaco, Raio } from '@/constants/tema';
+import { conferirKmAbastecimento } from '@/constants/viagem';
 import { useSessao } from '@/context/SessaoContext';
 import type { Anexo } from '@/services/anexo.service';
 import {
@@ -113,6 +114,7 @@ export function FormAbastecimentoGestor({
   const { mensagem, setMensagem, salvando, enviar } = useEnvio(aoSalvar);
   const [data, setData] = useState(formatarData(a?.data ?? hojeIso()));
   const [km, setKm] = useState(a ? mascararInteiro(String(Math.round(a.km))) : '');
+  const [kmConferido, setKmConferido] = useState<number | null>(a ? a.km : null);
   const [litros, setLitros] = useState(a ? formatarDecimal(a.litros, a.litros % 1 === 0 ? 0 : 3) : '');
   const [preco, setPreco] = useState(a ? formatarDecimal(a.preco_litro, casasDoPreco(a.preco_litro)) : '');
   const [combustivel, setCombustivel] = useState<Combustivel>((a?.combustivel as Combustivel) ?? 'diesel_s10');
@@ -163,6 +165,13 @@ export function FormAbastecimentoGestor({
     const kmLido = lerDecimal(km);
     if (!dataIso) return invalido('Data inválida. Use dia/mês/ano.');
     if (kmLido === null || Number.isNaN(kmLido)) return invalido('Km do odômetro inválido.');
+    const conferencia = conferirKmAbastecimento(viagem, kmLido);
+    if (conferencia && 'erro' in conferencia) return invalido(conferencia.erro);
+    // km fora do normal: avisa uma vez; salvar de novo com o mesmo número confirma
+    if (conferencia && kmConferido !== kmLido) {
+      setKmConferido(kmLido);
+      return invalido(conferencia.aviso);
+    }
     if (!litrosLidos || Number.isNaN(litrosLidos)) return invalido('Litros inválidos. Exemplo: 350,5');
     if (!precoLido || Number.isNaN(precoLido)) return invalido('Preço por litro inválido. Exemplo: 5,899');
     if (!pagamento || !acesso) return;
