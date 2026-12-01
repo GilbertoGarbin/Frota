@@ -917,7 +917,9 @@ function BlocoRecebimentos({ viagem, recebimentos, aoGerar }: PropsRecebimentos)
         ) : undefined
       }>
       {!viagem.forma_recebimento_id ? (
-        <Text style={styles.suave}>Escolha a forma de recebimento em “Editar viagem” para gerar as parcelas.</Text>
+        <Text style={styles.suave}>
+          Escolha a forma de recebimento em “Editar viagem”: as parcelas são criadas sozinhas.
+        </Text>
       ) : null}
       {temParcelas ? (
         <Text style={styles.suave}>“Gerar de novo” refaz as parcelas ainda não recebidas; as recebidas ficam.</Text>

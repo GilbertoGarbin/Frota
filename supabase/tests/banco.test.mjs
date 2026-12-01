@@ -1134,7 +1134,7 @@ test('financeiro: recebimentos pela forma, complemento, adiantamento e pagamento
   assert.equal(ad.favorecido, 'Fábio');
   assert.equal(ad.pago_em, null);
 
-  await como(gestorA, () => q('select gerar_recebimentos($1)', [vg]));
+  // parcelas nascem sozinhas ao cadastrar a viagem com a forma
   let rs = await q(`select * from recebimentos where viagem_id = $1 order by ordem`, [vg]);
   assert.equal(rs.length, 2);
   assert.equal(Number(rs[0].valor), 700.01);
@@ -1201,6 +1201,55 @@ test('financeiro: recebimentos pela forma, complemento, adiantamento e pagamento
     assert.equal((await q('select id from pagamentos')).length, 0);
     await assert.rejects(q('select gerar_recebimentos($1)', [vg]), /não encontrada/);
   });
+});
+
+test('recebimentos acompanham a forma de recebimento da viagem', async () => {
+  const va = await novoVeiculo('AUT1A11');
+  const ma = await novoMotorista('Aldo', '96500000001', va);
+  const [f1, f2] = await como(gestorA, async () => [
+    (await um(`insert into formas_recebimento (nome, parcelas) values ('à vista auto', $1) returning id`, [
+      JSON.stringify([{ percentual: 100, base: 'entrega', dias: 0, tipo_dias: 'corridos', dia_semana: null }]),
+    ])).id,
+    (await um(`insert into formas_recebimento (nome, parcelas) values ('50/50 auto', $1) returning id`, [
+      JSON.stringify([
+        { percentual: 50, base: 'saida', dias: 0, tipo_dias: 'corridos', dia_semana: null },
+        { percentual: 50, base: 'entrega', dias: 0, tipo_dias: 'corridos', dia_semana: null },
+      ]),
+    ])).id,
+  ]);
+  const parcelas = (vg) => q(`select * from recebimentos where viagem_id = $1 and origem = 'frete' order by ordem`, [vg]);
+
+  // sem forma: nada; herdada do cliente: cria
+  const vSem = await programar(ma, va, 800);
+  assert.equal((await parcelas(vSem)).length, 0);
+  const cli = await como(gestorA, async () =>
+    (await um(`insert into clientes (nome, forma_recebimento_id) values ('Cliente Auto', $1) returning id`, [f1])).id,
+  );
+  await como(gestorA, () => q(`update viagens set cliente_id = $2 where id = $1`, [vSem, cli]));
+  let rs = await parcelas(vSem);
+  assert.equal(rs.length, 1);
+  assert.equal(Number(rs[0].valor), 800);
+
+  // trocar a forma refaz as parcelas
+  await como(gestorA, () => q(`update viagens set forma_recebimento_id = $2 where id = $1`, [vSem, f2]));
+  rs = await parcelas(vSem);
+  assert.equal(rs.length, 2);
+  assert.deepEqual(rs.map((r) => Number(r.valor)), [400, 400]);
+
+  // recebida fica; voltar para à vista não mexe nela
+  await como(gestorA, () => q(`update recebimentos set recebido_em = '2026-11-01' where viagem_id = $1 and ordem = 1`, [vSem]));
+  await como(gestorA, () => q(`update viagens set forma_recebimento_id = $2 where id = $1`, [vSem, f1]));
+  rs = await parcelas(vSem);
+  assert.equal(rs.length, 1);
+  assert.notEqual(rs[0].recebido_em, null);
+
+  // tirar a forma apaga só o que não foi recebido
+  await como(gestorA, () => q(`update viagens set forma_recebimento_id = $2 where id = $1`, [vSem, f2]));
+  assert.equal((await parcelas(vSem)).length, 2);
+  await como(gestorA, () => q(`update viagens set cliente_id = null, forma_recebimento_id = null where id = $1`, [vSem]));
+  rs = await parcelas(vSem);
+  assert.equal(rs.length, 1);
+  assert.notEqual(rs[0].recebido_em, null);
 });
 
 test('conta corrigida à mão não é sobrescrita pelo recálculo', async () => {

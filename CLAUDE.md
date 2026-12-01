@@ -130,7 +130,9 @@ num Postgres embutido (PGlite): **`npm run test:db` — rodar sempre que mexer e
   confere que somam 100). A viagem tem `cliente_id` opcional (sem cadastro = só `cliente` em texto,
   frete avulso) e `forma_recebimento_id`; sem forma escolhida herda a do cliente, e o nome da forma vai
   para `forma_pagamento_frete` (texto que o motorista vê).
-- Contas: `recebimentos` (parcelas do frete pelo botão "Gerar recebimentos" = `gerar_recebimentos`, e
+- Contas: `recebimentos` (parcelas do frete criadas sozinhas ao gravar a viagem com forma de recebimento e
+  refeitas ao trocar a forma — `app.gerar_parcelas_frete` no trigger `app.viagem_financeiro`; o botão
+  "Gerar de novo" = `gerar_recebimentos` desfaz correções à mão — e
   complementos do tipo 'complemento') e `pagamentos` (criados por trigger ao lançar abastecimento/despesa
   e pelo adiantamento da viagem; `cartao_empresa` nasce pago, `adiantamento` não gera). Valor e
   vencimento do que não foi quitado se refazem quando a viagem muda (`app.recalcular_recebimentos`).
