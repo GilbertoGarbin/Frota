@@ -280,6 +280,7 @@ export type Database = {
       custo_geral_fora: {
         Row: {
           criado_em: string
+          custo_fixo_id: string
           fim: string | null
           id: string
           inicio: string
@@ -289,6 +290,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           criado_em?: string
+          custo_fixo_id: string
           fim?: string | null
           id?: string
           inicio: string
@@ -297,6 +299,7 @@ export type Database = {
         }
         Update: {
           criado_em?: string
+          custo_fixo_id?: string
           fim?: string | null
           id?: string
           inicio?: string
@@ -304,6 +307,13 @@ export type Database = {
           veiculo_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "custo_geral_fora_custo_fk"
+            columns: ["tenant_id", "custo_fixo_id"]
+            isOneToOne: false
+            referencedRelation: "custos_fixos"
+            referencedColumns: ["tenant_id", "id"]
+          },
           {
             foreignKeyName: "custo_geral_fora_tenant_id_fkey"
             columns: ["tenant_id"]
@@ -1649,7 +1659,7 @@ export type Database = {
         }[]
       }
       tirar_do_custo_geral: {
-        Args: { p_veiculo_id: string }
+        Args: { p_custo_fixo_id: string; p_veiculo_id: string }
         Returns: undefined
       }
       usuarios_da_empresa: {
@@ -1699,7 +1709,7 @@ export type Database = {
         }[]
       }
       voltar_ao_custo_geral: {
-        Args: { p_veiculo_id: string }
+        Args: { p_custo_fixo_id: string; p_veiculo_id: string }
         Returns: undefined
       }
     }

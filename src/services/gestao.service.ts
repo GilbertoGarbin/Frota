@@ -114,7 +114,7 @@ export async function excluirCustoFixo(id: string): Promise<void> {
   if (error) throw error;
 }
 
-/** Períodos (por mês) em que cada caminhão ficou fora da divisão do custo geral. */
+/** Períodos (por mês) em que um caminhão ficou fora da divisão de um custo geral. */
 export type ForaDoCustoGeral = Tables<'custo_geral_fora'>;
 
 export async function listarForaDoCustoGeral(): Promise<ForaDoCustoGeral[]> {
@@ -123,20 +123,27 @@ export async function listarForaDoCustoGeral(): Promise<ForaDoCustoGeral[]> {
   return data;
 }
 
-/** O caminhão está fora da divisão no mês (aaaa-mm-01)? Mesma regra do banco. */
-export function foraDoCustoGeral(lista: ForaDoCustoGeral[], veiculoId: string, inicioMes: string): boolean {
-  return lista.some((f) => f.veiculo_id === veiculoId && f.inicio <= inicioMes && (!f.fim || f.fim >= inicioMes));
+/** Registro que deixa o caminhão fora deste custo geral no mês (aaaa-mm-01). Mesma regra do banco. */
+export function foraDoCustoGeral(
+  lista: ForaDoCustoGeral[],
+  veiculoId: string,
+  custoId: string,
+  inicioMes: string,
+): ForaDoCustoGeral | undefined {
+  return lista.find(
+    (f) => f.veiculo_id === veiculoId && f.custo_fixo_id === custoId && f.inicio <= inicioMes && (!f.fim || f.fim >= inicioMes),
+  );
 }
 
-/** A partir do mês atual o custo geral é dividido sem este caminhão (meses anteriores não mudam). */
-export async function tirarDoCustoGeral(veiculoId: string): Promise<void> {
-  const { error } = await supabase.rpc('tirar_do_custo_geral', { p_veiculo_id: veiculoId });
+/** A partir do mês atual este custo geral é dividido sem o caminhão (meses anteriores não mudam). */
+export async function tirarDoCustoGeral(veiculoId: string, custoId: string): Promise<void> {
+  const { error } = await supabase.rpc('tirar_do_custo_geral', { p_veiculo_id: veiculoId, p_custo_fixo_id: custoId });
   if (error) throw error;
 }
 
-/** A partir do mês atual o caminhão volta a dividir o custo geral. */
-export async function voltarAoCustoGeral(veiculoId: string): Promise<void> {
-  const { error } = await supabase.rpc('voltar_ao_custo_geral', { p_veiculo_id: veiculoId });
+/** A partir do mês atual o caminhão volta a dividir este custo geral. */
+export async function voltarAoCustoGeral(veiculoId: string, custoId: string): Promise<void> {
+  const { error } = await supabase.rpc('voltar_ao_custo_geral', { p_veiculo_id: veiculoId, p_custo_fixo_id: custoId });
   if (error) throw error;
 }
 

@@ -662,7 +662,7 @@ test('custos fixos: por caminhão, anual e rateio do geral', async () => {
   assert.equal(Number(r.custos_fixos), 6200);
 });
 
-test('caminhão fora do custo geral: vale a partir do mês atual e não mexe no passado', async () => {
+test('caminhão fora de um custo geral: vale a partir do mês atual e não mexe no passado', async () => {
   const gestorF = await uuid();
   await db.query('insert into auth.users (id) values ($1)', [gestorF]);
   await como(gestorF, () => q(`select criar_tenant('Transportes F')`));
@@ -672,42 +672,57 @@ test('caminhão fora do custo geral: vale a partir do mês atual e não mexe no 
 
   const novo = (placa) => f(async () => (await um(`insert into veiculos (placa, modelo) values ($1, 'Volvo') returning id`, [placa])).id);
   const [a, b, c] = [await novo('FFF1F11'), await novo('FFF2F22'), await novo('FFF3F33')];
-  await f(() => q(`insert into custos_fixos (descricao, categoria, valor_mensal, inicio) values ('Contador', 'administrativo', 900, $1)`, [mesPassado]));
+  const custo = (descricao, valor) =>
+    f(async () => (await um(
+      `insert into custos_fixos (descricao, categoria, valor_mensal, inicio) values ($1, 'administrativo', $2, $3) returning id`,
+      [descricao, valor, mesPassado])).id);
+  const contador = await custo('Contador', 900);
+  const sistema = await custo('Sistema', 300);
+  const parcelaA = await f(async () => (await um(
+    `insert into custos_fixos (descricao, categoria, valor_mensal, veiculo_id) values ('Parcela', 'financiamento', 1000, $1) returning id`, [a])).id);
   const rateado = async (inicio) => {
     const d = await f(() => q('select placa, custos_fixos_rateados from desempenho_por_veiculo($1, $1)', [inicio]));
     return Object.fromEntries(d.map((x) => [x.placa, Number(x.custos_fixos_rateados)]));
   };
-  assert.deepEqual(await rateado(mes), { FFF1F11: 300, FFF2F22: 300, FFF3F33: 300 });
+  assert.deepEqual(await rateado(mes), { FFF1F11: 400, FFF2F22: 400, FFF3F33: 400 });
 
-  // tira A: este mês o geral fica entre B e C; tirar de novo não duplica
-  await f(() => q('select tirar_do_custo_geral($1)', [a]));
-  await f(() => q('select tirar_do_custo_geral($1)', [a]));
-  assert.deepEqual(await rateado(mes), { FFF1F11: 0, FFF2F22: 450, FFF3F33: 450 });
-  assert.deepEqual(await rateado(mesPassado), { FFF1F11: 300, FFF2F22: 300, FFF3F33: 300 }, 'mês anterior não muda');
+  // tira A só do contador: o contador fica entre B e C; o sistema continua com os três
+  await f(() => q('select tirar_do_custo_geral($1, $2)', [a, contador]));
+  await f(() => q('select tirar_do_custo_geral($1, $2)', [a, contador])); // não duplica
+  assert.deepEqual(await rateado(mes), { FFF1F11: 100, FFF2F22: 550, FFF3F33: 550 });
+  assert.deepEqual(await rateado(mesPassado), { FFF1F11: 400, FFF2F22: 400, FFF3F33: 400 }, 'mês anterior não muda');
   const total = (await f(() => um('select custos_fixos from resumo_financeiro($1, $1)', [mes]))).custos_fixos;
-  assert.equal(Number(total), 900, 'o custo geral da transportadora continua inteiro');
+  assert.equal(Number(total), 2200, 'os custos da transportadora continuam inteiros');
+
+  // só custo geral: o custo próprio de um caminhão não entra
+  await assert.rejects(f(() => q('select tirar_do_custo_geral($1, $2)', [b, parcelaA])), /Custo geral não encontrado/);
 
   // voltar no mesmo mês desfaz
-  await f(() => q('select voltar_ao_custo_geral($1)', [a]));
+  await f(() => q('select voltar_ao_custo_geral($1, $2)', [a, contador]));
   assert.equal((await f(() => q('select * from custo_geral_fora'))).length, 0);
 
   // saiu no mês passado e volta agora: o mês passado continua sem ele
-  await f(() => q('select tirar_do_custo_geral($1)', [a]));
+  await f(() => q('select tirar_do_custo_geral($1, $2)', [a, contador]));
   await db.query(`update custo_geral_fora set inicio = $1 where veiculo_id = $2`, [mesPassado, a]);
-  await f(() => q('select voltar_ao_custo_geral($1)', [a]));
-  assert.deepEqual(await rateado(mesPassado), { FFF1F11: 0, FFF2F22: 450, FFF3F33: 450 });
-  assert.deepEqual(await rateado(mes), { FFF1F11: 300, FFF2F22: 300, FFF3F33: 300 });
+  await f(() => q('select voltar_ao_custo_geral($1, $2)', [a, contador]));
+  assert.deepEqual(await rateado(mesPassado), { FFF1F11: 100, FFF2F22: 550, FFF3F33: 550 });
+  assert.deepEqual(await rateado(mes), { FFF1F11: 400, FFF2F22: 400, FFF3F33: 400 });
 
-  // pelo menos um caminhão fica na divisão
-  await f(() => q('select tirar_do_custo_geral($1)', [a]));
-  await f(() => q('select tirar_do_custo_geral($1)', [b]));
-  await assert.rejects(f(() => q('select tirar_do_custo_geral($1)', [c])), /Pelo menos um caminhão/);
+  // pelo menos um caminhão fica em cada custo
+  await f(() => q('select tirar_do_custo_geral($1, $2)', [a, sistema]));
+  await f(() => q('select tirar_do_custo_geral($1, $2)', [b, sistema]));
+  await assert.rejects(f(() => q('select tirar_do_custo_geral($1, $2)', [c, sistema])), /Pelo menos um caminhão/);
+  await f(() => q('select tirar_do_custo_geral($1, $2)', [c, contador])); // outro custo: pode
+
+  // excluir o custo apaga junto quem estava fora dele
+  await f(() => q('delete from custos_fixos where id = $1', [sistema]));
+  assert.equal((await f(() => q('select * from custo_geral_fora where custo_fixo_id = $1', [sistema]))).length, 0);
 
   // gravação só pelas funções; outra transportadora não vê nem mexe
-  await assert.rejects(f(() => q(`insert into custo_geral_fora (veiculo_id, inicio) values ($1, $2)`, [c, mes])));
+  await assert.rejects(f(() => q(`insert into custo_geral_fora (veiculo_id, custo_fixo_id, inicio) values ($1, $2, $3)`, [b, contador, mes])));
   await como(gestorA, async () => {
     assert.equal((await q('select id from custo_geral_fora')).length, 0);
-    await assert.rejects(q('select voltar_ao_custo_geral($1)', [a]).then(() => q('select tirar_do_custo_geral($1)', [c])), /não encontrado/);
+    await assert.rejects(q('select tirar_do_custo_geral($1, $2)', [b, contador]), /não encontrado/);
   });
 });
 
