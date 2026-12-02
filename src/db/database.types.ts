@@ -1523,6 +1523,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      excluir_viagem: { Args: { p_viagem_id: string }; Returns: string[] }
       finalizar_viagem: {
         Args: {
           p_data_hora_chegada?: string

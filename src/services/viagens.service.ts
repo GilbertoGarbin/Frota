@@ -101,9 +101,18 @@ export async function atualizarViagem(id: string, dados: TablesUpdate<'viagens'>
   if (error) throw error;
 }
 
+/**
+ * Exclui a viagem com tudo o que é dela (lançamentos, documentos, contas) e apaga as fotos do Storage.
+ * Programada: gestor ou admin; iniciada ou finalizada: só o admin (o banco confere).
+ */
 export async function excluirViagem(id: string): Promise<void> {
-  const { error } = await supabase.from('viagens').delete().eq('id', id);
+  const { data: arquivos, error } = await supabase.rpc('excluir_viagem', { p_viagem_id: id });
   if (error) throw error;
+  if (arquivos?.length) {
+    // a viagem já saiu do banco; se a foto não apagar agora, só fica ocupando espaço
+    const { error: erroArquivos } = await supabase.storage.from('comprovantes').remove(arquivos);
+    if (erroArquivos) console.warn('Fotos da viagem excluída não foram apagadas:', erroArquivos.message);
+  }
 }
 
 /** Média dos adiantamentos das viagens finalizadas na mesma rota (null = sem histórico). */

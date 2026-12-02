@@ -110,6 +110,7 @@ export function DetalheViagem({ viagemId, nomeMotorista, placa, aoVoltar, aoEdit
   const { dados, erro, recarregar } = useCarregar(buscar);
   const [erroAcao, setErroAcao] = useState<string | null>(null);
   const [confirmandoExcluir, setConfirmandoExcluir] = useState(false);
+  const { acesso } = useSessao();
   // iniciar/finalizar pelo painel (motorista sem app, esquecimento, viagem antiga)
   const [operacao, setOperacao] = useState<'iniciar' | 'finalizar' | null>(null);
   const [corrigindoKm, setCorrigindoKm] = useState(false);
@@ -135,6 +136,7 @@ export function DetalheViagem({ viagemId, nomeMotorista, placa, aoVoltar, aoEdit
   const { viagem: v } = dados;
   const status = v.status as StatusViagem;
   const margem = margemPercentual(v);
+  const podeExcluir = status === 'programada' || acesso?.papel === 'admin';
 
   return (
     <Pagina
@@ -226,27 +228,38 @@ export function DetalheViagem({ viagemId, nomeMotorista, placa, aoVoltar, aoEdit
             <View style={[styles.linha, styles.percursoAcoes]}>
               <Botao titulo="Iniciar viagem" compacto onPress={() => setOperacao('iniciar')} />
               <Botao titulo="Editar viagem" variante="contorno" compacto onPress={() => aoEditar(v)} />
-              {confirmandoExcluir ? (
-                <>
-                  <Botao
-                    titulo="Confirmar exclusão"
-                    variante="perigo"
-                    compacto
-                    onPress={() =>
-                      executar(async () => {
-                        await excluirViagem(v.id);
-                        aoVoltar();
-                      })
-                    }
-                  />
-                  <Botao titulo="Cancelar" variante="link" compacto onPress={() => setConfirmandoExcluir(false)} />
-                </>
-              ) : (
-                <Botao titulo="Excluir viagem" variante="link" compacto onPress={() => setConfirmandoExcluir(true)} />
-              )}
             </View>
           ) : null}
+          {/* programada: gestor ou admin; iniciada/finalizada: só o admin (o banco confere) */}
+          {podeExcluir && operacao === null && !confirmandoExcluir ? (
+            <Botao titulo="Excluir viagem" variante="link" compacto onPress={() => setConfirmandoExcluir(true)} />
+          ) : null}
         </View>
+        {confirmandoExcluir ? (
+          <View style={styles.confirmarExclusao}>
+            <Text style={styles.confirmarTitulo}>Excluir esta viagem?</Text>
+            <Text style={styles.confirmarTexto}>
+              {status === 'programada'
+                ? 'A viagem e as contas dela (a receber e o adiantamento) são apagadas.'
+                : 'Apaga a viagem e tudo ligado a ela: abastecimentos, despesas, cargas extras, paradas, documentos e fotos, contas a receber e a pagar (mesmo as já recebidas ou pagas). Manutenções ligadas a ela continuam, sem a ligação.'}{' '}
+              Não dá para desfazer.
+            </Text>
+            <View style={styles.linha}>
+              <Botao
+                titulo="Confirmar exclusão"
+                variante="perigo"
+                compacto
+                onPress={() =>
+                  executar(async () => {
+                    await excluirViagem(v.id);
+                    aoVoltar();
+                  })
+                }
+              />
+              <Botao titulo="Cancelar" variante="link" compacto onPress={() => setConfirmandoExcluir(false)} />
+            </View>
+          </View>
+        ) : null}
         {operacao ? (
           <Janela
             visivel
@@ -1214,6 +1227,17 @@ const styles = StyleSheet.create({
   percursoLinha: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: Espaco.xl, rowGap: Espaco.sm },
   percursoRotulo: { fontSize: 16, fontWeight: '700', color: Cores.texto },
   percursoAcoes: { marginLeft: 'auto' },
+  confirmarExclusao: {
+    gap: Espaco.sm,
+    marginTop: Espaco.sm,
+    padding: Espaco.md,
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    borderRadius: Raio.md,
+    backgroundColor: '#FEF2F2',
+  },
+  confirmarTitulo: { fontSize: 15, fontWeight: '700', color: '#991B1B' },
+  confirmarTexto: { fontSize: 13, color: Cores.texto },
   dado: { gap: 1 },
   dadoRotulo: { fontSize: 11, fontWeight: '600', letterSpacing: 0.4, textTransform: 'uppercase', color: Cores.textoSuave },
   dadoValor: { fontSize: 15, fontWeight: '600', color: Cores.texto },

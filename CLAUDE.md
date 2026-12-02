@@ -156,6 +156,9 @@ num Postgres embutido (PGlite): **`npm run test:db` — rodar sempre que mexer e
   caminhões que o gestor tirou daquele custo (lixeira na janela do caminhão: `custo_geral_fora`, por
   `tirar_do_custo_geral`/`voltar_ao_custo_geral(veiculo, custo)`, sempre a partir do mês atual — meses
   anteriores não mudam); `resumo_financeiro` soma todos.
+- Excluir viagem: `excluir_viagem` apaga a viagem e tudo dela (lançamentos, documentos, contas; manutenção
+  fica sem a ligação) e devolve os caminhos das fotos, que o app apaga do Storage. Programada: gestor ou
+  admin; iniciada/finalizada: só o admin (também no delete direto, trigger `viagens_pode_excluir`).
 - Arquivos: bucket privado `comprovantes`, caminho `{tenant_id}/{viagem_id}/{uuid}.{ext}`.
 - Nova tabela = `tenant_id` + FK composta `(tenant_id, x_id)` + RLS + teste de isolamento.
 - Edge Functions em `supabase/functions/` (Deno; fora do `tsc` e do ESLint do app). Deploy:

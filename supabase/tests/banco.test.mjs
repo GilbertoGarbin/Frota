@@ -1423,6 +1423,62 @@ test('gestor corrige e remove abastecimento e despesa de viagem finalizada', asy
   assert.equal(Number((await um('select total_despesas from viagens where id = $1', [viagem])).total_despesas), 0);
 });
 
+test('excluir viagem: apaga tudo dela; iniciada só o admin', async () => {
+  const adminH = await uuid();
+  const gestorH = await uuid();
+  for (const id of [adminH, gestorH]) await db.query('insert into auth.users (id) values ($1)', [id]);
+  const tenantH = await como(adminH, async () => (await um(`select criar_tenant('Transportes H') as id`)).id);
+  await db.query(`insert into usuarios (id, tenant_id, papel) values ($1, $2, 'gestor')`, [gestorH, tenantH]);
+  const adm = (fn) => como(adminH, fn);
+  const ges = (fn) => como(gestorH, fn);
+
+  const vh = await adm(async () => (await um(
+    `insert into veiculos (placa, modelo, consumo_medio_informado, km_atual) values ('HHH1H11', 'Volvo', 2.5, 1000) returning id`)).id);
+  const mh = await adm(async () => (await um(
+    `insert into motoristas (nome, cpf, cnh_validade) values ('Hugo', '99999999991', current_date + 400) returning id`)).id);
+  const forma = await adm(async () => (await um(`insert into formas_recebimento (nome, parcelas) values ('à vista H', $1) returning id`, [
+    JSON.stringify([{ percentual: 100, base: 'entrega', dias: 0, tipo_dias: 'corridos', dia_semana: null }]),
+  ])).id);
+  const nova = (status) => adm(async () => (await um(
+    `insert into viagens (motorista_id, veiculo_id, origem, destino, valor_frete, valor_adiantamento, forma_recebimento_id, status, km_inicial, km_final, data_hora_chegada)
+     values ($1, $2, 'A', 'B', 5000, 300, $3, $4, case when $4 = 'programada' then null else 1000 end,
+             case when $4 = 'finalizada' then 1500 end, case when $4 = 'finalizada' then now() end) returning id`,
+    [mh, vh, forma, status])).id);
+
+  const vf = await nova('finalizada');
+  await adm(() => q(`insert into abastecimentos (viagem_id, veiculo_id, km, litros, preco_litro, tanque_cheio, forma_pagamento, comprovante_path)
+     values ($1, $2, 1200, 100, 6, true, 'pix_empresa', 'h/v/abast.jpg')`, [vf, vh]));
+  await adm(() => q(`insert into despesas (viagem_id, categoria, valor, forma_pagamento) values ($1, 'Pedágio', 80, 'pix_empresa')`, [vf]));
+  await adm(() => q(`insert into complementos (viagem_id, origem_lancamento, tipo, valor, descricao) values ($1, 'gestor', 'complemento', 200, 'Paletes')`, [vf]));
+  await adm(() => q(`insert into documentos (viagem_id, tipo, arquivo_path) values ($1, 'canhoto', 'h/v/canhoto.jpg')`, [vf]));
+  const man = await adm(async () => (await um(
+    `insert into manutencoes (veiculo_id, viagem_id, tipo, descricao, valor, km) values ($1, $2, 'corretiva', 'Freio', 500, 1100) returning id`,
+    [vh, vf])).id);
+  assert.equal(Number((await adm(() => um('select km_atual from veiculos where id = $1', [vh]))).km_atual), 1500);
+
+  // gestor não exclui viagem iniciada (nem pela função, nem direto na tabela)
+  await assert.rejects(ges(() => q('select excluir_viagem($1)', [vf])), /Só o administrador/);
+  await assert.rejects(ges(() => q('delete from viagens where id = $1', [vf])), /Só o administrador/);
+  // outra transportadora não acha
+  await assert.rejects(como(gestorA, () => q('select excluir_viagem($1)', [vf])), /não encontrada/);
+
+  const { arquivos } = await adm(() => um('select excluir_viagem($1) as arquivos', [vf]));
+  assert.deepEqual([...arquivos].sort(), ['h/v/abast.jpg', 'h/v/canhoto.jpg']);
+  for (const t of ['abastecimentos', 'despesas', 'complementos', 'documentos', 'paradas', 'recebimentos', 'pagamentos']) {
+    assert.equal((await um(`select count(*)::int as n from ${t} where viagem_id = $1`, [vf])).n, 0, t);
+  }
+  assert.equal((await um('select count(*)::int as n from viagens where id = $1', [vf])).n, 0);
+  const manut = await adm(() => um('select viagem_id from manutencoes where id = $1', [man]));
+  assert.equal(manut.viagem_id, null, 'manutenção fica, sem a viagem');
+  // km do caminhão volta (o maior que sobrou: km inicial da viagem / manutenção)
+  assert.equal(Number((await adm(() => um('select km_atual from veiculos where id = $1', [vh]))).km_atual), 1100);
+
+  // programada: o gestor também pode
+  const vp = await nova('programada');
+  await ges(() => q('select excluir_viagem($1)', [vp]));
+  assert.equal((await um('select count(*)::int as n from viagens where id = $1', [vp])).n, 0);
+});
+
 test('corrigir km da viagem: refaz combustível e volta o km atual do caminhão', async () => {
   const gestorG = await uuid();
   await db.query('insert into auth.users (id) values ($1)', [gestorG]);
