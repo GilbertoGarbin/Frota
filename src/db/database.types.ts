@@ -36,6 +36,7 @@ export type Database = {
           vencimento: string | null
           viagem_id: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           chave_pix?: string | null
@@ -52,7 +53,7 @@ export type Database = {
           preco_litro: number
           tanque_cheio?: boolean
           tenant_id?: string
-          total?: number | null
+          total?: never
           veiculo_id: string
           vencimento?: string | null
           viagem_id?: string | null
@@ -73,7 +74,7 @@ export type Database = {
           preco_litro?: number
           tanque_cheio?: boolean
           tenant_id?: string
-          total?: number | null
+          total?: never
           veiculo_id?: string
           vencimento?: string | null
           viagem_id?: string | null
@@ -111,6 +112,7 @@ export type Database = {
           tenant_id: string
           tentativas: number
         }
+        ComputedFields: never
         Insert: {
           codigo_hash: string
           criado_em?: string
@@ -158,6 +160,7 @@ export type Database = {
           telefone: string | null
           tenant_id: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           atualizado_em?: string
@@ -220,6 +223,7 @@ export type Database = {
           valor: number
           viagem_id: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           cliente_carga_adicional?: string | null
@@ -273,6 +277,49 @@ export type Database = {
           },
         ]
       }
+      custo_geral_fora: {
+        Row: {
+          criado_em: string
+          fim: string | null
+          id: string
+          inicio: string
+          tenant_id: string
+          veiculo_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          criado_em?: string
+          fim?: string | null
+          id?: string
+          inicio: string
+          tenant_id?: string
+          veiculo_id: string
+        }
+        Update: {
+          criado_em?: string
+          fim?: string | null
+          id?: string
+          inicio?: string
+          tenant_id?: string
+          veiculo_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "custo_geral_fora_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "custo_geral_fora_tenant_id_veiculo_id_fkey"
+            columns: ["tenant_id", "veiculo_id"]
+            isOneToOne: false
+            referencedRelation: "veiculos"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
       custos_fixos: {
         Row: {
           atualizado_em: string
@@ -289,6 +336,7 @@ export type Database = {
           valor_mensal: number
           veiculo_id: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           categoria?: string | null
@@ -355,6 +403,7 @@ export type Database = {
           vencimento: string | null
           viagem_id: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           categoria: string
@@ -420,6 +469,7 @@ export type Database = {
           tipo: string
           viagem_id: string
         }
+        ComputedFields: never
         Insert: {
           arquivo_path: string
           atualizado_em?: string
@@ -467,9 +517,10 @@ export type Database = {
           criado_por: string | null
           id: string
           nome: string
-          parcelas: Json
+          parcelas: NonNullable<Json>
           tenant_id: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           atualizado_em?: string
@@ -477,7 +528,7 @@ export type Database = {
           criado_por?: string | null
           id?: string
           nome: string
-          parcelas: Json
+          parcelas: NonNullable<Json>
           tenant_id?: string
         }
         Update: {
@@ -487,7 +538,7 @@ export type Database = {
           criado_por?: string | null
           id?: string
           nome?: string
-          parcelas?: Json
+          parcelas?: NonNullable<Json>
           tenant_id?: string
         }
         Relationships: [
@@ -514,6 +565,7 @@ export type Database = {
           tenant_id: string
           veiculo_id: string
         }
+        ComputedFields: never
         Insert: {
           abastecimento_fechamento_id: string
           consumo_km_por_litro: number
@@ -584,6 +636,7 @@ export type Database = {
           veiculo_id: string
           viagem_id: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           criado_em?: string
@@ -592,7 +645,7 @@ export type Database = {
           descricao?: string | null
           id?: string
           km?: number | null
-          km_proxima?: number | null
+          km_proxima?: never
           nota_fiscal_path?: string | null
           oficina?: string | null
           pago?: boolean
@@ -611,7 +664,7 @@ export type Database = {
           descricao?: string | null
           id?: string
           km?: number | null
-          km_proxima?: number | null
+          km_proxima?: never
           nota_fiscal_path?: string | null
           oficina?: string | null
           pago?: boolean
@@ -665,6 +718,7 @@ export type Database = {
           tenant_id: string
           veiculo_vinculado_id: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           cnh_numero?: string | null
@@ -742,6 +796,7 @@ export type Database = {
           vencimento_manual: boolean
           viagem_id: string | null
         }
+        ComputedFields: never
         Insert: {
           abastecimento_id?: string | null
           atualizado_em?: string
@@ -759,7 +814,7 @@ export type Database = {
           pago_em?: string | null
           tenant_id: string
           valor: number
-          valor_final?: number | null
+          valor_final?: never
           valor_manual?: boolean
           vencimento?: string | null
           vencimento_manual?: boolean
@@ -782,7 +837,7 @@ export type Database = {
           pago_em?: string | null
           tenant_id?: string
           valor?: number
-          valor_final?: number | null
+          valor_final?: never
           valor_manual?: boolean
           vencimento?: string | null
           vencimento_manual?: boolean
@@ -836,6 +891,7 @@ export type Database = {
           tipo: string
           viagem_id: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           avaliacao_estrelas?: number | null
@@ -898,6 +954,7 @@ export type Database = {
           primeiro_acesso: boolean
           usuario_id: string
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string
           primeiro_acesso?: boolean
@@ -925,6 +982,7 @@ export type Database = {
           tenant_id: string
           veiculo_id: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           criado_em?: string
@@ -996,6 +1054,7 @@ export type Database = {
           vencimento_manual: boolean
           viagem_id: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           base?: string
@@ -1015,7 +1074,7 @@ export type Database = {
           tenant_id: string
           tipo_dias?: string
           valor: number
-          valor_final?: number | null
+          valor_final?: never
           valor_manual?: boolean
           vencimento?: string | null
           vencimento_manual?: boolean
@@ -1040,7 +1099,7 @@ export type Database = {
           tenant_id?: string
           tipo_dias?: string
           valor?: number
-          valor_final?: number | null
+          valor_final?: never
           valor_manual?: boolean
           vencimento?: string | null
           vencimento_manual?: boolean
@@ -1082,6 +1141,7 @@ export type Database = {
           pago_ate: string | null
           trial_expira_em: string | null
         }
+        ComputedFields: never
         Insert: {
           assinatura_status?: string
           atualizado_em?: string
@@ -1118,6 +1178,7 @@ export type Database = {
           primeiro_acesso: boolean
           tenant_id: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           atualizado_em?: string
@@ -1172,6 +1233,7 @@ export type Database = {
           status: string
           tenant_id: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           consumo_informado_em?: string | null
@@ -1251,11 +1313,12 @@ export type Database = {
           valor_frete_total: number
           veiculo_id: string
         }
+        ComputedFields: never
         Insert: {
           adiantamento_acertado?: boolean
           adiantamento_acertado_em?: string | null
           adiantamento_gasto?: number
-          adiantamento_saldo?: number | null
+          adiantamento_saldo?: never
           atualizado_em?: string
           carga?: string | null
           cliente?: string | null
@@ -1282,7 +1345,7 @@ export type Database = {
           observacoes?: string | null
           observacoes_finais?: string | null
           origem: string
-          resultado_operacional?: number | null
+          resultado_operacional?: never
           status?: string
           tenant_id?: string
           total_despesas?: number
@@ -1295,7 +1358,7 @@ export type Database = {
           adiantamento_acertado?: boolean
           adiantamento_acertado_em?: string | null
           adiantamento_gasto?: number
-          adiantamento_saldo?: number | null
+          adiantamento_saldo?: never
           atualizado_em?: string
           carga?: string | null
           cliente?: string | null
@@ -1322,7 +1385,7 @@ export type Database = {
           observacoes?: string | null
           observacoes_finais?: string | null
           origem?: string
-          resultado_operacional?: number | null
+          resultado_operacional?: never
           status?: string
           tenant_id?: string
           total_despesas?: number
@@ -1375,7 +1438,7 @@ export type Database = {
     }
     Functions: {
       alertas_gestor: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           destino: string
           gravidade: string
@@ -1387,7 +1450,10 @@ export type Database = {
         Args: { p_codigo: string; p_cpf: string }
         Returns: boolean
       }
-      concluir_primeiro_acesso: { Args: never; Returns: undefined }
+      concluir_primeiro_acesso: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       criar_tenant: {
         Args: { p_nome: string; p_nome_usuario?: string }
         Returns: string
@@ -1471,7 +1537,7 @@ export type Database = {
         Returns: undefined
       }
       meu_acesso: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           assinatura_dias_carencia: number
           assinatura_dias_restantes: number
@@ -1487,13 +1553,13 @@ export type Database = {
         }[]
       }
       minha_plataforma: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           primeiro_acesso: boolean
         }[]
       }
       minhas_configuracoes: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           exige_canhoto: boolean
         }[]
@@ -1511,7 +1577,7 @@ export type Database = {
         Returns: undefined
       }
       plataforma_empresas: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           admin_email: string
           admin_id: string
@@ -1574,7 +1640,7 @@ export type Database = {
         Args: { p_exige_canhoto: boolean }
         Returns: undefined
       }
-      sou_superadmin: { Args: never; Returns: boolean }
+      sou_superadmin: { Args: Record<PropertyKey, never>; Returns: boolean }
       sugerir_adiantamento: {
         Args: { p_destino: string; p_origem: string }
         Returns: {
@@ -1582,8 +1648,12 @@ export type Database = {
           valor: number
         }[]
       }
+      tirar_do_custo_geral: {
+        Args: { p_veiculo_id: string }
+        Returns: undefined
+      }
       usuarios_da_empresa: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           ativo: boolean
           id: string
@@ -1596,7 +1666,7 @@ export type Database = {
         }[]
       }
       viagens_do_motorista: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           adiantamento_acertado: boolean
           adiantamento_gasto: number
@@ -1627,6 +1697,10 @@ export type Database = {
           valor_frete_total: number
           veiculo_id: string
         }[]
+      }
+      voltar_ao_custo_geral: {
+        Args: { p_veiculo_id: string }
+        Returns: undefined
       }
     }
     Enums: {

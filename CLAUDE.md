@@ -152,7 +152,9 @@ num Postgres embutido (PGlite): **`npm run test:db` — rodar sempre que mexer e
 - Custos fixos (`custos_fixos`): de um caminhão (`veiculo_id`) ou geral (sem veículo); categoria em lista
   fechada (`CATEGORIAS_CUSTO_FIXO` = check do banco); `periodicidade` 'anual' guarda `valor_anual` e o trigger
   deriva `valor_mensal` (÷ 12). `desempenho_por_veiculo` desconta o fixo do caminhão + o geral dividido
-  igualmente entre os caminhões ativos (`status <> 'inativo'`); `resumo_financeiro` soma todos.
+  igualmente entre os caminhões ativos (`status <> 'inativo'`), mês a mês, menos os que o gestor tirou da
+  divisão (`custo_geral_fora`, por `tirar_do_custo_geral`/`voltar_ao_custo_geral`, sempre a partir do mês
+  atual — meses anteriores não mudam); `resumo_financeiro` soma todos.
 - Arquivos: bucket privado `comprovantes`, caminho `{tenant_id}/{viagem_id}/{uuid}.{ext}`.
 - Nova tabela = `tenant_id` + FK composta `(tenant_id, x_id)` + RLS + teste de isolamento.
 - Edge Functions em `supabase/functions/` (Deno; fora do `tsc` e do ESLint do app). Deploy:

@@ -27,7 +27,7 @@ export async function salvarFormaRecebimento(
   id: string | null,
   dados: { nome: string; parcelas: ParcelaRecebimento[]; ativo: boolean },
 ): Promise<string> {
-  const linha = { nome: dados.nome, parcelas: dados.parcelas as unknown as Json, ativo: dados.ativo };
+  const linha = { nome: dados.nome, parcelas: dados.parcelas as unknown as NonNullable<Json>,ativo: dados.ativo };
   const { data, error } = id
     ? await supabase.from('formas_recebimento').update(linha).eq('id', id).select('id').single()
     : await supabase.from('formas_recebimento').insert(linha).select('id').single();

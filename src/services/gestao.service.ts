@@ -114,6 +114,32 @@ export async function excluirCustoFixo(id: string): Promise<void> {
   if (error) throw error;
 }
 
+/** Períodos (por mês) em que cada caminhão ficou fora da divisão do custo geral. */
+export type ForaDoCustoGeral = Tables<'custo_geral_fora'>;
+
+export async function listarForaDoCustoGeral(): Promise<ForaDoCustoGeral[]> {
+  const { data, error } = await supabase.from('custo_geral_fora').select('*');
+  if (error) throw error;
+  return data;
+}
+
+/** O caminhão está fora da divisão no mês (aaaa-mm-01)? Mesma regra do banco. */
+export function foraDoCustoGeral(lista: ForaDoCustoGeral[], veiculoId: string, inicioMes: string): boolean {
+  return lista.some((f) => f.veiculo_id === veiculoId && f.inicio <= inicioMes && (!f.fim || f.fim >= inicioMes));
+}
+
+/** A partir do mês atual o custo geral é dividido sem este caminhão (meses anteriores não mudam). */
+export async function tirarDoCustoGeral(veiculoId: string): Promise<void> {
+  const { error } = await supabase.rpc('tirar_do_custo_geral', { p_veiculo_id: veiculoId });
+  if (error) throw error;
+}
+
+/** A partir do mês atual o caminhão volta a dividir o custo geral. */
+export async function voltarAoCustoGeral(veiculoId: string): Promise<void> {
+  const { error } = await supabase.rpc('voltar_ao_custo_geral', { p_veiculo_id: veiculoId });
+  if (error) throw error;
+}
+
 // --- Pneus -----------------------------------------------------------------------
 
 export async function listarPneus(veiculoId: string): Promise<Pneu[]> {

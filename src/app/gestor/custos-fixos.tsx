@@ -20,9 +20,13 @@ import { useCarregar } from '@/hooks/use-carregar';
 import {
   CATEGORIAS_CUSTO_FIXO,
   excluirCustoFixo,
+  foraDoCustoGeral,
   listarCustosFixos,
+  listarForaDoCustoGeral,
   rotuloCategoriaCustoFixo,
   salvarCustoFixo,
+  tirarDoCustoGeral,
+  voltarAoCustoGeral,
   type CategoriaCustoFixo,
   type CustoFixo,
 } from '@/services/gestao.service';
@@ -40,6 +44,7 @@ import {
   mesAtual,
   periodoDoMes,
   rotuloMes,
+  type Mes,
 } from '@/utils/formato';
 
 const GERAL = 'geral';
@@ -62,12 +67,13 @@ function vigenteNoMes(custo: CustoFixo, inicioMes: string, fimMes: string): bool
 }
 
 async function carregarTela() {
-  const [custos, veiculos] = await Promise.all([listarCustosFixos(), listarVeiculos()]);
-  return { custos, veiculos };
+  const [custos, veiculos, fora] = await Promise.all([listarCustosFixos(), listarVeiculos(), listarForaDoCustoGeral()]);
+  return { custos, veiculos, fora };
 }
 
 // Custos Fixos — o que o caminhão custa mesmo parado: de um caminhão (parcela, seguro, IPVA…)
-// ou geral da transportadora (contador, escritório…), dividido igualmente entre os caminhões ativos.
+// ou geral da transportadora (contador, escritório…), dividido igualmente entre os caminhões ativos
+// (menos os que o gestor tirou da divisão, a partir do mês em que tirou).
 export default function CustosFixos() {
   const { dados, erro, recarregar } = useCarregar(carregarTela);
   const [editando, setEditando] = useState<CustoFixo | null | undefined>(undefined);
@@ -79,6 +85,7 @@ export default function CustosFixos() {
 
   const custos = dados?.custos ?? [];
   const veiculos = dados?.veiculos ?? [];
+  const fora = dados?.fora ?? [];
   const ativos = veiculos.filter((v) => v.status !== 'inativo');
   const placaDe = (id: string | null) => (id ? (veiculos.find((v) => v.id === id)?.placa ?? '—') : null);
 
@@ -89,15 +96,19 @@ export default function CustosFixos() {
   const dosCaminhoes = vigentes.filter((c) => c.veiculo_id);
   const totalGeral = somar(doGeral.map((c) => c.valor_mensal));
   const totalCaminhoes = somar(dosCaminhoes.map((c) => c.valor_mensal));
+  // quem divide o custo geral neste mês: ativos que não foram tirados da divisão
+  const foraNoMes = (id: string) => foraDoCustoGeral(fora, id, inicio);
+  const participantes = ativos.filter((v) => !foraNoMes(v.id));
   // só para exibir; a conta que vale (no resultado por placa) é feita no banco
-  const parteGeral = ativos.length > 0 ? emReais(Math.round(emCentavos(totalGeral) / ativos.length)) : 0;
+  const parteGeral =
+    participantes.length > 0 ? emReais(Math.round(emCentavos(totalGeral) / participantes.length)) : 0;
 
   // um cartão por caminhão ativo (e pelo inativo que ainda tem custo próprio no mês)
   const porCaminhao = veiculos
     .map((v) => {
       const ativo = v.status !== 'inativo';
       const proprio = somar(dosCaminhoes.filter((c) => c.veiculo_id === v.id).map((c) => c.valor_mensal));
-      const geral = ativo ? parteGeral : 0;
+      const geral = ativo && !foraNoMes(v.id) ? parteGeral : 0;
       return { veiculo: v, proprio, geral, total: somar([proprio, geral]), mostrar: ativo || proprio > 0 };
     })
     .filter((x) => x.mostrar);
@@ -169,18 +180,25 @@ export default function CustosFixos() {
         lista,
         colunas: todasColunas,
         parteGeral: null,
+        veiculo: null,
+        foraDesde: null,
         veiculoDoNovo: null,
         tituloNovo: '+ Novo custo fixo',
       };
     }
     if (detalhe === GERAL) {
       const lista = custos.filter((c) => !c.veiculo_id);
+      const foraDaDivisao = ativos.filter((v) => foraNoMes(v.id)).map((v) => v.placa);
       return {
         titulo: 'Custos fixos gerais',
-        subtitulo: 'Da transportadora inteira, divididos igualmente entre os caminhões ativos',
+        subtitulo:
+          'Da transportadora inteira, divididos igualmente entre os caminhões ativos' +
+          (foraDaDivisao.length ? ` (fora da divisão neste mês: ${foraDaDivisao.join(', ')})` : ''),
         lista,
         colunas: semCaminhao,
         parteGeral: null,
+        veiculo: null,
+        foraDesde: null,
         veiculoDoNovo: GERAL,
         tituloNovo: '+ Custo geral',
       };
@@ -193,7 +211,10 @@ export default function CustosFixos() {
       subtitulo: veiculo?.modelo,
       lista,
       colunas: semCaminhao,
-      parteGeral: totalGeral > 0 ? geral : null,
+      parteGeral: totalGeral > 0 && veiculo?.status !== 'inativo' ? geral : null,
+      veiculo: veiculo ?? null,
+      // desde quando o caminhão está fora da divisão (registro que cobre o mês atual)
+      foraDesde: fora.find((f) => f.veiculo_id === detalhe && f.inicio <= inicio && (!f.fim || f.fim >= inicio))?.inicio ?? null,
       veiculoDoNovo: detalhe,
       tituloNovo: `+ Custo para ${veiculo?.placa ?? 'o caminhão'}`,
     };
@@ -228,8 +249,8 @@ export default function CustosFixos() {
               apagado={totalGeral === 0}
               valor={formatarMoeda(totalGeral)}
               detalhe={
-                ativos.length > 0
-                  ? `${formatarMoeda(parteGeral)} para cada caminhão ativo (${ativos.length})`
+                participantes.length > 0
+                  ? `${formatarMoeda(parteGeral)} para cada caminhão (${participantes.length})`
                   : 'Nenhum caminhão ativo para dividir'
               }
               onPress={() => setDetalhe(GERAL)}
@@ -295,7 +316,10 @@ export default function CustosFixos() {
         <DetalheCustos
           {...janela}
           totalGeral={totalGeral}
-          caminhoesAtivos={ativos.length}
+          custosGerais={doGeral}
+          caminhoesNaDivisao={participantes.length}
+          mes={mes}
+          aoMudarDivisao={recarregar}
           vigenteNoMes={(c) => vigenteNoMes(c, inicio, fim)}
           aoEditar={setEditando}
           aoNovo={() => {
@@ -327,15 +351,23 @@ type PropsDetalhe = {
   subtitulo?: string;
   lista: CustoFixo[];
   colunas: Coluna<CustoFixo>[];
-  /** parte do custo geral que cabe ao caminhão (só na janela de um caminhão) */
+  /** parte do custo geral que cabe ao caminhão (só na janela de um caminhão ativo) */
   parteGeral: number | null;
+  /** caminhão da janela (só na janela de um caminhão) */
+  veiculo: Veiculo | null;
+  /** 1º dia do mês em que o caminhão saiu da divisão do custo geral (nulo = participa) */
+  foraDesde: string | null;
   tituloNovo: string;
   totalGeral: number;
-  caminhoesAtivos: number;
+  /** custos gerais vigentes no mês (o que forma a parte do custo geral) */
+  custosGerais: CustoFixo[];
+  caminhoesNaDivisao: number;
+  mes: Mes;
   vigenteNoMes: (c: CustoFixo) => boolean;
   aoEditar: (c: CustoFixo) => void;
   aoNovo: () => void;
   aoVerGeral: () => void;
+  aoMudarDivisao: () => void;
   aoFechar: () => void;
 };
 
@@ -346,17 +378,45 @@ function DetalheCustos({
   lista,
   colunas,
   parteGeral,
+  veiculo,
+  foraDesde,
   tituloNovo,
   totalGeral,
-  caminhoesAtivos,
+  custosGerais,
+  caminhoesNaDivisao,
+  mes,
   vigenteNoMes: vigente,
   aoEditar,
   aoNovo,
   aoVerGeral,
+  aoMudarDivisao,
   aoFechar,
 }: PropsDetalhe) {
   // vigentes primeiro, depois os encerrados/futuros
   const ordenados = [...lista].sort((a, b) => Number(vigente(b)) - Number(vigente(a)));
+  const [confirmando, setConfirmando] = useState(false);
+  const [mudando, setMudando] = useState(false);
+  const [mensagem, setMensagem] = useState<ConteudoMensagem | null>(null);
+
+  // de onde vem a parte do custo geral: "Contador R$ 900,00 · Sistema R$ 100,00"
+  const composicao = custosGerais.map((c) => `${c.descricao} ${formatarMoeda(c.valor_mensal)}`).join('  ·  ');
+  const caminhoes = (n: number) => `${n} ${n === 1 ? 'caminhão' : 'caminhões'}`;
+  // como fica a divisão se o caminhão sair (ou voltar)
+  const nDepois = foraDesde ? caminhoesNaDivisao + 1 : caminhoesNaDivisao - 1;
+  const parteDepois = nDepois > 0 ? emReais(Math.round(emCentavos(totalGeral) / nDepois)) : 0;
+  const mudarDivisao = async () => {
+    if (!veiculo) return;
+    setMensagem(null);
+    setMudando(true);
+    try {
+      await (foraDesde ? voltarAoCustoGeral(veiculo.id) : tirarDoCustoGeral(veiculo.id));
+      setConfirmando(false);
+      aoMudarDivisao();
+    } catch (e) {
+      setMensagem({ titulo: 'Não foi possível mudar a divisão', texto: mensagemDeErro(e) });
+    }
+    setMudando(false);
+  };
 
   return (
     <Janela visivel largura={1100} titulo={titulo} subtitulo={subtitulo} aoFechar={aoFechar}>
@@ -373,17 +433,50 @@ function DetalheCustos({
         <Pressable
           accessibilityRole="button"
           onPress={aoVerGeral}
-          style={({ hovered, pressed }) => [styles.itemGeral, (hovered || pressed) && styles.itemSobre]}>
-          <MaterialCommunityIcons name="office-building-outline" size={18} color={COR_GERAL} />
+          style={({ hovered, pressed }) => [
+            styles.itemGeral,
+            foraDesde && styles.itemFora,
+            (hovered || pressed) && styles.itemSobre,
+          ]}>
+          <MaterialCommunityIcons name="office-building-outline" size={18} color={foraDesde ? Cores.textoSuave : COR_GERAL} />
           <View style={styles.itemTextos}>
-            <Text style={styles.forte}>+ Parte do custo geral</Text>
+            <Text style={styles.forte}>
+              {foraDesde ? 'Fora do custo geral' : '+ Parte do custo geral'}
+              {composicao ? <Text style={styles.composicao}>{`  ·  ${composicao}`}</Text> : null}
+            </Text>
             <Text style={styles.suave}>
-              {formatarMoeda(totalGeral)} ÷ {caminhoesAtivos} caminhão(ões) ativo(s) · toque para ver os gerais
+              {foraDesde
+                ? `Desde ${rotuloMes({ ano: Number(foraDesde.slice(0, 4)), mes: Number(foraDesde.slice(5, 7)) })}: os ${formatarMoeda(totalGeral)} são divididos entre os outros ${caminhoes(caminhoesNaDivisao)}`
+                : `${formatarMoeda(totalGeral)} ÷ ${caminhoes(caminhoesNaDivisao)} · toque para ver os gerais`}
             </Text>
           </View>
-          <Text style={styles.forte}>{formatarMoeda(parteGeral)}</Text>
+          <Text style={[styles.forte, foraDesde && styles.riscado]}>{formatarMoeda(foraDesde ? 0 : parteGeral)}</Text>
           <MaterialCommunityIcons name="chevron-right" size={20} color={Cores.textoSuave} />
         </Pressable>
+      ) : null}
+
+      {parteGeral !== null && veiculo ? (
+        <>
+          <Mensagem mensagem={mensagem} aoFechar={() => setMensagem(null)} />
+          {confirmando ? (
+            <View style={styles.confirmacao}>
+              <Text style={styles.texto}>
+                {foraDesde
+                  ? `A partir de ${rotuloMes(mes)}, ${veiculo.placa} volta a dividir o custo geral: ${formatarMoeda(totalGeral)} ÷ ${caminhoes(nDepois)} = ${formatarMoeda(parteDepois)} para cada um.`
+                  : `A partir de ${rotuloMes(mes)}, os ${formatarMoeda(totalGeral)} do custo geral passam a ser divididos só entre os outros ${caminhoes(nDepois)}: ${formatarMoeda(parteDepois)} para cada um. ${veiculo.placa} fica sem essa parte.`}
+              </Text>
+              <Text style={styles.suave}>Os meses anteriores não mudam.</Text>
+              <View style={styles.botoes}>
+                <Botao titulo="Confirmar" compacto carregando={mudando} onPress={mudarDivisao} />
+                <Botao titulo="Cancelar" variante="link" onPress={() => setConfirmando(false)} />
+              </View>
+            </View>
+          ) : foraDesde ? (
+            <Botao titulo={`Voltar a dividir com ${veiculo.placa}`} variante="link" onPress={() => setConfirmando(true)} />
+          ) : caminhoesNaDivisao > 1 ? (
+            <Botao titulo={`Tirar ${veiculo.placa} do custo geral`} variante="link" onPress={() => setConfirmando(true)} />
+          ) : null}
+        </>
       ) : null}
 
       <View style={styles.botoes}>
@@ -572,6 +665,18 @@ const styles = StyleSheet.create({
     backgroundColor: '#F5F3FF',
   },
   itemSobre: { backgroundColor: Cores.chipClaro },
+  itemFora: { backgroundColor: Cores.fundo },
+  composicao: { fontSize: 12, fontWeight: '400', color: Cores.textoSuave },
+  riscado: { color: Cores.textoSuave },
+  texto: { fontSize: 14, color: Cores.texto },
+  confirmacao: {
+    gap: Espaco.sm,
+    padding: Espaco.md,
+    borderWidth: 1,
+    borderColor: Cores.borda,
+    borderRadius: Raio.md,
+    backgroundColor: Cores.fundo,
+  },
   itemTextos: { flex: 1, gap: 2 },
   caminhaoSobre: { boxShadow: '0 4px 14px rgba(15, 23, 42, 0.10)' },
   caminhaoTopo: { flexDirection: 'row', alignItems: 'center', gap: Espaco.sm },
