@@ -169,8 +169,11 @@ num Postgres embutido (PGlite): **`npm run test:db` — rodar sempre que mexer e
 
 ## Painel do gestor
 
-- Casca com menu lateral escuro em `src/app/gestor/_layout.tsx` (vira faixa no topo abaixo de 900 px).
-  Item novo no menu = entrada em `MENU` + arquivo em `src/app/gestor/`.
+- Casca em `src/app/gestor/_layout.tsx`: barra fina escura (ícone + nome curto, item aberto com
+  borda azul); os grupos Financeiro e Config. abrem uma lista clara ao lado (ícone, nome, descrição, ›).
+  Abaixo de 900 px vira faixa no topo com "Menu" (gaveta com a lista completa).
+  Item novo no menu = entrada em `MENU` (ou em `filhos` de um grupo; `admin: true` só para o admin)
+  + arquivo em `src/app/gestor/`.
 - Cada tela usa `Pagina` (`src/components/gestor/pagina.tsx`), `Tabela`, `Selo`, `Segmentado`, `Campo`
   e `Botao` de `src/components/ui/`. Lista e formulário ficam no mesmo arquivo de rota; o formulário
   substitui a lista enquanto está aberto.
