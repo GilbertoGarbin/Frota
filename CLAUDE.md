@@ -142,7 +142,7 @@ num Postgres embutido (PGlite): **`npm run test:db` — rodar sempre que mexer e
 - Combustível: `app.recalcular_combustivel(veiculo_id)` refaz janelas, rateio e estimativas do
   veículo inteiro a partir dos dados gravados (ver comentário na migration). `janelas_consumo`
   é tabela derivada — nunca gravar nela.
-- Canhoto: `tenants.exige_canhoto` é o padrão da transportadora (tela `gestor/configuracoes.tsx`, só o admin,
+- Canhoto: `tenants.exige_canhoto` é o padrão da transportadora (tela `gestor/transportadora.tsx`, só o admin,
   via `minhas_configuracoes`/`salvar_configuracoes`); `viagens.exige_canhoto` nasce com esse padrão (trigger
   quando não vem valor) e o gestor troca na viagem. `finalizar_viagem` só cobra o canhoto se a viagem exige.
   Configurações novas da transportadora entram nessa mesma tela e nas mesmas duas funções.
@@ -170,10 +170,13 @@ num Postgres embutido (PGlite): **`npm run test:db` — rodar sempre que mexer e
 ## Painel do gestor
 
 - Casca em `src/app/gestor/_layout.tsx`: barra fina escura (ícone + nome curto, item aberto com
-  borda azul); os grupos Financeiro e Config. abrem uma lista clara ao lado (ícone, nome, descrição, ›).
+  borda azul); o grupo Financeiro abre uma lista clara ao lado (ícone, nome, descrição, ›).
   Abaixo de 900 px vira faixa no topo com "Menu" (gaveta com a lista completa).
   Item novo no menu = entrada em `MENU` (ou em `filhos` de um grupo; `admin: true` só para o admin)
   + arquivo em `src/app/gestor/`.
+- Config. abre `gestor/configuracoes.tsx`: página de cards (Clientes, Custos fixos, Usuários, Transportadora),
+  lista em `CARDS_CONFIG` (`src/constants/configuracoes.ts`). Tela nova de configuração = card lá + tela com
+  `voltar={VOLTAR_CONFIG}` no `Pagina` (link "← Configurações"). Sem cards "em breve".
 - Cada tela usa `Pagina` (`src/components/gestor/pagina.tsx`), `Tabela`, `Selo`, `Segmentado`, `Campo`
   e `Botao` de `src/components/ui/`. Lista e formulário ficam no mesmo arquivo de rota; o formulário
   substitui a lista enquanto está aberto.

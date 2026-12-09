@@ -9,6 +9,7 @@ import { Janela } from '@/components/ui/janela';
 import { Seletor } from '@/components/ui/seletor';
 import { Selo } from '@/components/ui/selo';
 import { Tabela, type Coluna } from '@/components/ui/tabela';
+import { VOLTAR_CONFIG } from '@/constants/configuracoes';
 import { Cores, Espaco, Raio } from '@/constants/tema';
 import { useSessao } from '@/context/SessaoContext';
 import { useCarregar } from '@/hooks/use-carregar';
@@ -55,7 +56,7 @@ export default function Usuarios() {
 
   if (acesso?.papel !== 'admin') {
     return (
-      <Pagina titulo="Usuários">
+      <Pagina titulo="Usuários" voltar={VOLTAR_CONFIG}>
         <Aviso tipo="info">Só o admin da transportadora gerencia usuários.</Aviso>
       </Pagina>
     );
@@ -159,6 +160,7 @@ export default function Usuarios() {
   return (
     <Pagina
       titulo="Usuários"
+      voltar={VOLTAR_CONFIG}
       acao={
         <View style={styles.acoes}>
           <Botao titulo="+ Gestor" compacto onPress={() => setTela({ tipo: 'gestor' })} desativado={!dados} />

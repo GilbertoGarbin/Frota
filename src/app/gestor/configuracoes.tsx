@@ -1,66 +1,72 @@
-import { useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { useRouter } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Pagina } from '@/components/gestor/pagina';
-import { Aviso } from '@/components/ui/aviso';
-import { Botao } from '@/components/ui/botao';
-import { Secao } from '@/components/ui/cartao';
-import { Segmentado } from '@/components/ui/segmentado';
-import { Cores, Espaco } from '@/constants/tema';
-import { useCarregar } from '@/hooks/use-carregar';
-import { carregarConfiguracoes, salvarConfiguracoes } from '@/services/configuracoes.service';
-import { mensagemDeErro } from '@/utils/erros';
+import { CARDS_CONFIG } from '@/constants/configuracoes';
+import { Cores, Espaco, Raio } from '@/constants/tema';
+import { useSessao } from '@/context/SessaoContext';
 
-const SIM_NAO = [
-  { valor: 'sim', rotulo: 'Sim' },
-  { valor: 'nao', rotulo: 'Não' },
-] as const;
-
-// Configurações da transportadora — escolhas que valem para a conta toda (só o admin vê no menu)
+// Configurações: um card por assunto; cada card abre a tela dele (que tem "← Configurações" no topo).
 export default function Configuracoes() {
-  const { dados, erro } = useCarregar(carregarConfiguracoes);
-  // o que a pessoa escolheu na tela; até mexer, vale o que está salvo
-  const [escolha, setEscolha] = useState<boolean | null>(null);
-  const exigeCanhoto = escolha ?? dados?.exigeCanhoto ?? null;
-  const [salvando, setSalvando] = useState(false);
-  const [aviso, setAviso] = useState<{ tipo: 'erro' | 'sucesso'; texto: string } | null>(null);
-
-  async function salvar() {
-    if (exigeCanhoto === null) return;
-    setSalvando(true);
-    setAviso(null);
-    try {
-      await salvarConfiguracoes({ exigeCanhoto });
-      setAviso({ tipo: 'sucesso', texto: 'Configurações salvas.' });
-    } catch (e) {
-      setAviso({ tipo: 'erro', texto: mensagemDeErro(e) });
-    } finally {
-      setSalvando(false);
-    }
-  }
+  const router = useRouter();
+  const { acesso } = useSessao();
+  const admin = acesso?.papel === 'admin';
+  const cards = CARDS_CONFIG.filter((c) => admin || !c.admin);
 
   return (
-    <Pagina titulo="Configurações" subtitulo="Escolhas que valem para toda a transportadora" estreita>
-      {erro ? <Aviso tipo="erro">{erro}</Aviso> : null}
-      {exigeCanhoto === null ? (
-        erro ? null : <ActivityIndicator color={Cores.primaria} />
-      ) : (
-        <>
-          <Secao titulo="Viagens">
-            <Segmentado
-              rotulo="Exigir canhoto para finalizar a viagem"
-              opcoes={SIM_NAO}
-              valor={exigeCanhoto ? 'sim' : 'nao'}
-              onChange={(v) => setEscolha(v === 'sim')}
-              ajuda="Vale para as viagens cadastradas daqui em diante. Em cada viagem dá para trocar só para ela. Quem faz mudança, por exemplo, costuma não ter canhoto."
-            />
-          </Secao>
-          {aviso ? <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso> : null}
-          <View style={{ flexDirection: 'row', gap: Espaco.md }}>
-            <Botao titulo="Salvar" onPress={salvar} carregando={salvando} />
-          </View>
-        </>
-      )}
+    <Pagina titulo="Configurações" subtitulo="Cadastros e padrões da transportadora">
+      <View style={styles.grade}>
+        {cards.map((c) => (
+          <Pressable
+            key={c.titulo}
+            accessibilityRole="link"
+            accessibilityLabel={`${c.titulo}. ${c.descricao}`}
+            onPress={() => router.navigate(c.rota)}
+            style={({ hovered, pressed }) => [styles.card, (hovered || pressed) && styles.cardHover]}>
+            {({ hovered, pressed }) => (
+              <>
+                <View style={styles.icone}>
+                  <MaterialCommunityIcons name={c.icone} size={20} color={Cores.primaria} />
+                </View>
+                <Text style={styles.titulo}>{c.titulo}</Text>
+                <Text style={styles.descricao}>{c.descricao}</Text>
+                <Text style={[styles.abrir, (hovered || pressed) && styles.abrirHover]}>Abrir →</Text>
+              </>
+            )}
+          </Pressable>
+        ))}
+      </View>
     </Pagina>
   );
 }
+
+const styles = StyleSheet.create({
+  grade: { flexDirection: 'row', flexWrap: 'wrap', gap: Espaco.lg },
+  card: {
+    flexGrow: 1,
+    flexBasis: 260,
+    maxWidth: 360,
+    minHeight: 170,
+    gap: Espaco.sm,
+    padding: Espaco.xl,
+    borderRadius: Raio.md,
+    borderWidth: 1,
+    borderColor: Cores.borda,
+    backgroundColor: Cores.branco,
+  },
+  cardHover: { borderColor: Cores.primaria },
+  icone: {
+    width: 40,
+    height: 40,
+    borderRadius: Raio.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Cores.chipClaro,
+    marginBottom: Espaco.xs,
+  },
+  titulo: { fontSize: 16, fontWeight: '700', color: Cores.texto },
+  descricao: { flex: 1, fontSize: 13, lineHeight: 19, color: Cores.textoSuave },
+  abrir: { fontSize: 13, fontWeight: '700', color: Cores.primaria, marginTop: Espaco.sm },
+  abrirHover: { textDecorationLine: 'underline' },
+});

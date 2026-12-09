@@ -5,12 +5,14 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, Vi
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FaixaAssinatura } from '@/components/gestor/faixa-assinatura';
+import { CARDS_CONFIG, ROTAS_CONFIG } from '@/constants/configuracoes';
 import { Cores, Espaco, Raio } from '@/constants/tema';
 import { useSessao } from '@/context/SessaoContext';
 
 // Menu da spec do gestor (seção 4). Desktop: barra fina escura com os itens principais (ícone e nome
-// curto embaixo); Financeiro e Config. abrem uma lista ao lado com as telas do grupo (ícone, nome e
-// uma linha explicando). Celular: botão "Menu" no topo abre a lista completa por cima da tela.
+// curto embaixo); Financeiro abre uma lista ao lado com as telas do grupo (ícone, nome e uma linha
+// explicando); Config. abre a página de cards (src/constants/configuracoes.ts).
+// Celular: botão "Menu" no topo abre a lista completa por cima da tela.
 type Icone = keyof typeof MaterialCommunityIcons.glyphMap;
 type SubItem = {
   rotulo: string;
@@ -28,6 +30,8 @@ type ItemMenu = {
   icone: Icone;
   rota?: Href;
   filhos?: SubItem[];
+  /** outras telas que deixam este botão marcado */
+  contem?: Href[];
 };
 const MENU: ItemMenu[] = [
   { rotulo: 'Início', nome: 'Visão Geral', rota: '/gestor', icone: 'view-dashboard-outline' },
@@ -46,17 +50,8 @@ const MENU: ItemMenu[] = [
       { rotulo: 'Extrato', descricao: 'Entradas e saídas já quitadas', rota: '/gestor/extrato', icone: 'swap-vertical' },
     ],
   },
-  {
-    rotulo: 'Config.',
-    nome: 'Configurações',
-    icone: 'cog-outline',
-    filhos: [
-      { rotulo: 'Clientes', descricao: 'Cadastro e formas de recebimento', rota: '/gestor/clientes', icone: 'domain' },
-      { rotulo: 'Custos fixos', descricao: 'Seguro, parcelas e outros custos do mês', rota: '/gestor/custos-fixos', icone: 'archive-outline' },
-      { rotulo: 'Usuários', descricao: 'Quem acessa e com qual perfil', rota: '/gestor/usuarios', icone: 'account-key-outline', admin: true },
-      { rotulo: 'Transportadora', descricao: 'Canhoto e padrões da empresa', rota: '/gestor/configuracoes', icone: 'tune-variant', admin: true },
-    ],
-  },
+  // Config. abre a página de cards; as telas abertas por eles também deixam o botão marcado
+  { rotulo: 'Config.', nome: 'Configurações', rota: '/gestor/configuracoes', icone: 'cog-outline', contem: ROTAS_CONFIG },
 ];
 
 /** Menu sem as telas só do admin quando quem entrou é gestor. */
@@ -68,7 +63,8 @@ function menuDoPapel(admin: boolean): ItemMenu[] {
 
 /** Item da barra leva à própria tela ou, num grupo, à primeira tela dele. */
 const rotaDoItem = (item: ItemMenu): Href => item.rota ?? item.filhos![0].rota;
-const itemContem = (item: ItemMenu, caminho: string) => item.rota === caminho || !!item.filhos?.some((f) => f.rota === caminho);
+const itemContem = (item: ItemMenu, caminho: string) =>
+  item.rota === caminho || !!item.filhos?.some((f) => f.rota === caminho) || !!item.contem?.includes(caminho as Href);
 
 /** Nome da tela aberta (título da barra do celular). */
 function nomeDaTela(caminho: string): string {
@@ -77,7 +73,7 @@ function nomeDaTela(caminho: string): string {
     const filho = item.filhos?.find((f) => f.rota === caminho);
     if (filho) return filho.rotulo;
   }
-  return '';
+  return CARDS_CONFIG.find((c) => c.rota === caminho)?.titulo ?? '';
 }
 
 function useMenu() {
@@ -172,7 +168,7 @@ function BarraFina({ aoReabrir }: { aoReabrir: () => void }) {
   );
 }
 
-/** Lista ao lado da barra fina, só quando a tela aberta é de um grupo (Financeiro, Config.). */
+/** Lista ao lado da barra fina, só quando a tela aberta é de um grupo (Financeiro). */
 function ListaDoGrupo({ aoReabrir }: { aoReabrir: () => void }) {
   const caminho = usePathname();
   const abrir = useAbrir(aoReabrir);
@@ -383,7 +379,7 @@ const styles = StyleSheet.create({
   },
   avatarTexto: { fontSize: 13, fontWeight: '700', color: Cores.branco },
 
-  // desktop: lista do grupo (Financeiro, Config.)
+  // desktop: lista do grupo (Financeiro)
   grupo: {
     width: 260,
     backgroundColor: Cores.branco,

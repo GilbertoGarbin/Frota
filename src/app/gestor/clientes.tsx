@@ -16,6 +16,7 @@ import { Segmentado } from '@/components/ui/segmentado';
 import { Seletor } from '@/components/ui/seletor';
 import { Selo } from '@/components/ui/selo';
 import { Tabela, type Coluna } from '@/components/ui/tabela';
+import { VOLTAR_CONFIG } from '@/constants/configuracoes';
 import { Cores, Espaco } from '@/constants/tema';
 import { useCarregar } from '@/hooks/use-carregar';
 import { listarClientes, salvarCliente, type Cliente } from '@/services/clientes.service';
@@ -85,6 +86,7 @@ export default function Clientes() {
   return (
     <Pagina
       titulo="Clientes"
+      voltar={VOLTAR_CONFIG}
       acao={
         <View style={styles.acoes}>
           <CampoBusca valor={busca} onChange={setBusca} placeholder="Nome, cidade ou CPF/CNPJ" />
