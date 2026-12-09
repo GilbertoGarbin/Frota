@@ -22,8 +22,9 @@ type Props = PropsWithChildren<{
 export function Pagina({ titulo, subtitulo, acao, estreita, media, subtituloAoLado, topo, children }: Props) {
   return (
     <ScrollView contentContainerStyle={styles.rolagem} keyboardShouldPersistTaps="handled">
+      {/* a faixa do topo usa a largura toda, mesmo quando o conteúdo é estreito */}
+      {topo ? <View style={[styles.conteudo, styles.topo]}>{topo}</View> : null}
       <View style={[styles.conteudo, estreita && styles.estreita, media && styles.media]}>
-        {topo}
         <View style={styles.cabecalho}>
           <View style={[styles.titulos, subtituloAoLado && styles.titulosLado]}>
             <Text accessibilityRole="header" style={styles.titulo}>
@@ -42,6 +43,7 @@ export function Pagina({ titulo, subtitulo, acao, estreita, media, subtituloAoLa
 const styles = StyleSheet.create({
   rolagem: { flexGrow: 1, padding: Espaco.xl },
   conteudo: { width: '100%', maxWidth: 1200, gap: Espaco.lg },
+  topo: { marginBottom: Espaco.lg },
   estreita: { maxWidth: 560 },
   media: { maxWidth: 920 },
   cabecalho: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Espaco.md },
