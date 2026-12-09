@@ -6,7 +6,7 @@ import { Aviso } from '@/components/ui/aviso';
 import { Botao } from '@/components/ui/botao';
 import { Secao } from '@/components/ui/cartao';
 import { Segmentado } from '@/components/ui/segmentado';
-import { VOLTAR_CONFIG } from '@/constants/configuracoes';
+import { AbasConfig } from '@/components/gestor/abas-config';
 import { Cores, Espaco } from '@/constants/tema';
 import { useCarregar } from '@/hooks/use-carregar';
 import { carregarConfiguracoes, salvarConfiguracoes } from '@/services/configuracoes.service';
@@ -41,7 +41,7 @@ export default function Transportadora() {
   }
 
   return (
-    <Pagina titulo="Transportadora" subtitulo="Escolhas que valem para toda a transportadora" estreita voltar={VOLTAR_CONFIG}>
+    <Pagina titulo="Transportadora" subtitulo="Escolhas que valem para toda a transportadora" estreita topo={<AbasConfig />}>
       {erro ? <Aviso tipo="erro">{erro}</Aviso> : null}
       {exigeCanhoto === null ? (
         erro ? null : <ActivityIndicator color={Cores.primaria} />

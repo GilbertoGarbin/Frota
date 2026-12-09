@@ -15,7 +15,7 @@ import { Segmentado } from '@/components/ui/segmentado';
 import { Seletor } from '@/components/ui/seletor';
 import { Selo } from '@/components/ui/selo';
 import { Tabela, type Coluna } from '@/components/ui/tabela';
-import { VOLTAR_CONFIG } from '@/constants/configuracoes';
+import { AbasConfig } from '@/components/gestor/abas-config';
 import { Cores, Espaco, Raio } from '@/constants/tema';
 import { useCarregar } from '@/hooks/use-carregar';
 import {
@@ -234,7 +234,7 @@ export default function CustosFixos() {
   return (
     <Pagina
       titulo="Custos Fixos"
-      voltar={VOLTAR_CONFIG}
+      topo={<AbasConfig />}
       acao={<Botao titulo="+ Novo custo fixo" compacto onPress={() => setEditando(null)} />}>
       {erro ? <Aviso tipo="erro">{erro}</Aviso> : null}
       {dados ? (

@@ -2,7 +2,8 @@ import type MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIco
 import type { Href } from 'expo-router';
 
 // Cards da tela Configurações do gestor (src/app/gestor/configuracoes.tsx). Configuração nova da
-// transportadora = card novo aqui + tela em src/app/gestor/ com `voltar={VOLTAR_CONFIG}`.
+// transportadora = card novo aqui + tela em src/app/gestor/ com `<Pagina topo={<AbasConfig />}>`
+// (o card também vira aba no topo das outras telas de Configurações).
 export type CardConfig = {
   titulo: string;
   descricao: string;
@@ -44,5 +45,3 @@ export const CARDS_CONFIG: CardConfig[] = [
 /** Telas que ficam dentro de Configurações (deixam o botão "Config." do menu marcado). */
 export const ROTAS_CONFIG: Href[] = ['/gestor/configuracoes', ...CARDS_CONFIG.map((c) => c.rota)];
 
-/** Link "← Configurações" no topo de cada tela aberta por um card. */
-export const VOLTAR_CONFIG = { rotulo: 'Configurações', rota: '/gestor/configuracoes' as Href };

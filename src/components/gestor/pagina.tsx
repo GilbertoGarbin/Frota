@@ -1,7 +1,5 @@
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useRouter, type Href } from 'expo-router';
 import type { PropsWithChildren, ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Cores, Espaco } from '@/constants/tema';
 
@@ -16,26 +14,16 @@ type Props = PropsWithChildren<{
   media?: boolean;
   /** subtítulo na mesma linha do título (quebra para baixo se não couber) */
   subtituloAoLado?: boolean;
-  /** link "← nome" acima do título, para voltar à tela de origem (ex.: os cards de Configurações) */
-  voltar?: { rotulo: string; rota: Href };
+  /** faixa acima do título (ex.: `AbasConfig` nas telas de Configurações) */
+  topo?: ReactNode;
 }>;
 
 /** Área de conteúdo de uma tela do painel do gestor (ao lado do menu). */
-export function Pagina({ titulo, subtitulo, acao, estreita, media, subtituloAoLado, voltar, children }: Props) {
-  const router = useRouter();
+export function Pagina({ titulo, subtitulo, acao, estreita, media, subtituloAoLado, topo, children }: Props) {
   return (
     <ScrollView contentContainerStyle={styles.rolagem} keyboardShouldPersistTaps="handled">
       <View style={[styles.conteudo, estreita && styles.estreita, media && styles.media]}>
-        {voltar ? (
-          <Pressable
-            accessibilityRole="link"
-            onPress={() => router.navigate(voltar.rota)}
-            hitSlop={8}
-            style={({ hovered }) => [styles.voltar, hovered && styles.voltarHover]}>
-            <MaterialCommunityIcons name="arrow-left" size={16} color={Cores.primaria} />
-            <Text style={styles.voltarTexto}>{voltar.rotulo}</Text>
-          </Pressable>
-        ) : null}
+        {topo}
         <View style={styles.cabecalho}>
           <View style={[styles.titulos, subtituloAoLado && styles.titulosLado]}>
             <Text accessibilityRole="header" style={styles.titulo}>
@@ -61,7 +49,4 @@ const styles = StyleSheet.create({
   titulosLado: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: Espaco.md },
   titulo: { fontSize: 24, fontWeight: '700', color: Cores.texto },
   subtitulo: { fontSize: 12, color: Cores.textoSuave },
-  voltar: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', marginBottom: -Espaco.sm, opacity: 1 },
-  voltarHover: { opacity: 0.75 },
-  voltarTexto: { fontSize: 13, fontWeight: '600', color: Cores.primaria },
 });

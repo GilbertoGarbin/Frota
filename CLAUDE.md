@@ -175,8 +175,8 @@ num Postgres embutido (PGlite): **`npm run test:db` — rodar sempre que mexer e
   Item novo no menu = entrada em `MENU` (ou em `filhos` de um grupo; `admin: true` só para o admin)
   + arquivo em `src/app/gestor/`.
 - Config. abre `gestor/configuracoes.tsx`: página de cards (Clientes, Custos fixos, Usuários, Transportadora),
-  lista em `CARDS_CONFIG` (`src/constants/configuracoes.ts`). Tela nova de configuração = card lá + tela com
-  `voltar={VOLTAR_CONFIG}` no `Pagina` (link "← Configurações"). Sem cards "em breve".
+  lista em `CARDS_CONFIG` (`src/constants/configuracoes.ts`). Cada tela de configuração usa `<Pagina topo={<AbasConfig />}>`
+  ("← Configurações" + abas para ir direto às outras). Tela nova = card lá + `AbasConfig`. Sem cards "em breve".
 - Cada tela usa `Pagina` (`src/components/gestor/pagina.tsx`), `Tabela`, `Selo`, `Segmentado`, `Campo`
   e `Botao` de `src/components/ui/`. Lista e formulário ficam no mesmo arquivo de rota; o formulário
   substitui a lista enquanto está aberto.
