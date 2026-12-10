@@ -153,6 +153,7 @@ export function DetalheViagem({ viagemId, nomeMotorista, placa, aoVoltar, aoEdit
         </Selo>
         {v.cliente ? <Text style={styles.suave}>Cliente: {v.cliente}</Text> : null}
         {v.carga ? <Text style={styles.suave}>Carga: {v.carga}</Text> : null}
+        {v.endereco_entrega ? <Text style={styles.suave}>Entrega: {v.endereco_entrega}</Text> : null}
         {v.forma_pagamento_frete ? <Text style={styles.suave}>Pagamento do frete: {v.forma_pagamento_frete}</Text> : null}
         {v.exige_canhoto ? null : <Text style={styles.suave}>Não exige canhoto</Text>}
       </View>

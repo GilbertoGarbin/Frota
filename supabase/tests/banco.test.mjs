@@ -188,6 +188,13 @@ test('viagem do motorista: totais, comissão e adiantamento em tempo real', asyn
   assert.equal(comp.tenant_id, tenantA);
 });
 
+test('endereço de entrega: o gestor grava e o motorista vê no app', async () => {
+  const id = await programar(m1, v1, 1000);
+  await como(gestorA, () => q('update viagens set endereco_entrega = $2 where id = $1', [id, 'Rua das Flores, 100 - Centro']));
+  assert.equal((await viagemMotorista(loginM1, id)).endereco_entrega, 'Rua das Flores, 100 - Centro');
+  await como(gestorA, () => q('delete from viagens where id = $1', [id]));
+});
+
 test('reenviar o mesmo lançamento (mesmo UUID) não duplica', async () => {
   const id = await uuid();
   const sql = `insert into paradas (id, viagem_id, tipo, local_nome, avaliacao_estrelas)

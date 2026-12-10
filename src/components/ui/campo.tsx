@@ -1,5 +1,5 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { createContext, use, useState, type PropsWithChildren, type ReactNode } from 'react';
+import { createContext, use, useState, type PropsWithChildren, type ReactNode, type Ref } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import { Cores, Espaco, Raio } from '@/constants/tema';
@@ -9,6 +9,8 @@ type Props = TextInputProps & {
   ajuda?: string;
   /** botão dentro do campo, à direita (ex.: calendário) */
   acessorio?: ReactNode;
+  /** para outro campo poder pôr o cursor aqui (ex.: pular para o próximo campo) */
+  ref?: Ref<TextInput>;
 };
 
 // Formulários densos (janelas do painel): campos mais baixos, sem mudar cada campo um a um

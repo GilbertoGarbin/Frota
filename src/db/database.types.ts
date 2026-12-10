@@ -1301,6 +1301,7 @@ export type Database = {
           data_hora_chegada: string | null
           data_prevista: string
           destino: string
+          endereco_entrega: string | null
           exige_canhoto: boolean
           forma_pagamento_frete: string | null
           forma_recebimento_id: string | null
@@ -1342,6 +1343,7 @@ export type Database = {
           data_hora_chegada?: string | null
           data_prevista?: string
           destino: string
+          endereco_entrega?: string | null
           exige_canhoto: boolean
           forma_pagamento_frete?: string | null
           forma_recebimento_id?: string | null
@@ -1382,6 +1384,7 @@ export type Database = {
           data_hora_chegada?: string | null
           data_prevista?: string
           destino?: string
+          endereco_entrega?: string | null
           exige_canhoto?: boolean
           forma_pagamento_frete?: string | null
           forma_recebimento_id?: string | null
@@ -1691,6 +1694,7 @@ export type Database = {
           data_prevista: string
           destino: string
           editavel: boolean
+          endereco_entrega: string
           exige_canhoto: boolean
           forma_pagamento_frete: string
           gasto_proprio_bolso: number

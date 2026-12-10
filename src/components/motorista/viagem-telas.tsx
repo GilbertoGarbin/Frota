@@ -85,6 +85,7 @@ export function ConfirmarViagem({ viagem }: Props) {
         <Dado rotulo="Veículo" valor={veiculo ? `${veiculo.placa} · ${veiculo.modelo}` : '—'} />
         {viagem.cliente ? <Dado rotulo="Cliente / embarcador" valor={viagem.cliente} /> : null}
         {viagem.carga ? <Dado rotulo="Carga" valor={viagem.carga} /> : null}
+        {viagem.endereco_entrega ? <Dado rotulo="Endereço de entrega" valor={viagem.endereco_entrega} /> : null}
         <Dado rotulo="Valor do frete" valor={formatarMoeda(viagem.valor_frete_total)} />
         {viagem.forma_pagamento_frete ? <Dado rotulo="Pagamento do frete" valor={viagem.forma_pagamento_frete} /> : null}
         <Dado rotulo="Adiantamento" valor={viagem.valor_adiantamento > 0 ? formatarMoeda(viagem.valor_adiantamento) : 'Sem adiantamento'} />
@@ -283,6 +284,12 @@ export function ViagemEmAndamento({ viagem: salva }: Props) {
           </Text>
         ) : null}
       </View>
+      {viagem.endereco_entrega ? (
+        <Text style={styles.entrega}>
+          <Text style={styles.entregaRotulo}>Entrega: </Text>
+          {viagem.endereco_entrega}
+        </Text>
+      ) : null}
 
       {viagem.valor_adiantamento > 0 ? (
         <View style={styles.adiantamento}>
@@ -391,6 +398,8 @@ const styles = StyleSheet.create({
     backgroundColor: Cores.chipClaro,
   },
   faixaTexto: { fontSize: 14, fontWeight: '600', color: Cores.primariaEscura },
+  entrega: { fontSize: 15, lineHeight: 21, color: Cores.texto },
+  entregaRotulo: { fontWeight: '700' },
   adiantamento: {
     flexDirection: 'row',
     padding: Espaco.md,

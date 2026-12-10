@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState, type Ref } from 'react';
+import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Campo } from '@/components/ui/campo';
 import { Cores, Espaco, Raio } from '@/constants/tema';
@@ -13,6 +13,7 @@ type Props = {
   onChange: (valor: string) => void;
   ajuda?: string;
   placeholder?: string;
+  ref?: Ref<TextInput>;
 };
 
 const SEMANA = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
@@ -23,11 +24,12 @@ const dois = (n: number) => String(n).padStart(2, '0');
  * Campo de data: digita dd/mm/aaaa ou escolhe no calendário (botão à direita). O calendário é
  * desenhado pelo próprio app, igual na web e no celular.
  */
-export function CampoData({ rotulo, valor, onChange, ajuda, placeholder = 'dd/mm/aaaa' }: Props) {
+export function CampoData({ rotulo, valor, onChange, ajuda, placeholder = 'dd/mm/aaaa', ref }: Props) {
   const [aberto, setAberto] = useState(false);
   return (
     <>
       <Campo
+        ref={ref}
         rotulo={rotulo}
         ajuda={ajuda}
         value={valor}

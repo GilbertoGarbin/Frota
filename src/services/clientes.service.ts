@@ -10,9 +10,11 @@ export async function listarClientes(): Promise<Cliente[]> {
   return data;
 }
 
-export async function salvarCliente(id: string | null, dados: DadosCliente): Promise<void> {
-  const { error } = id
-    ? await supabase.from('clientes').update(dados).eq('id', id)
-    : await supabase.from('clientes').insert(dados);
+/** Grava o cliente e devolve como ficou (a viagem usa o id do cliente recém-cadastrado). */
+export async function salvarCliente(id: string | null, dados: DadosCliente): Promise<Cliente> {
+  const { data, error } = id
+    ? await supabase.from('clientes').update(dados).eq('id', id).select().single()
+    : await supabase.from('clientes').insert(dados).select().single();
   if (error) throw error;
+  return data;
 }

@@ -282,6 +282,7 @@ export function MotoristaProvider({ children }: PropsWithChildren) {
         atualizado_em: new Date().toISOString(),
         // o servidor preenche com o padrão da transportadora; aqui usa a cópia baixada
         exige_canhoto: dados.perfil.exige_canhoto ?? true,
+        endereco_entrega: null as never,
       } as ViagemMotorista;
       const itens: ItemNovo[] = [{
           op: 'rpc',

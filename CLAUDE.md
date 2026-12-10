@@ -159,6 +159,8 @@ num Postgres embutido (PGlite): **`npm run test:db` — rodar sempre que mexer e
 - Excluir viagem: `excluir_viagem` apaga a viagem e tudo dela (lançamentos, documentos, contas; manutenção
   fica sem a ligação) e devolve os caminhos das fotos, que o app apaga do Storage. Programada: gestor ou
   admin; iniciada/finalizada: só o admin (também no delete direto, trigger `viagens_pode_excluir`).
+- `viagens.endereco_entrega` (texto livre): o gestor preenche no cadastro; o motorista vê no app (vem em
+  `viagens_do_motorista`).
 - Arquivos: bucket privado `comprovantes`, caminho `{tenant_id}/{viagem_id}/{uuid}.{ext}`.
 - Nova tabela = `tenant_id` + FK composta `(tenant_id, x_id)` + RLS + teste de isolamento.
 - Edge Functions em `supabase/functions/` (Deno; fora do `tsc` e do ESLint do app). Deploy:
@@ -188,6 +190,11 @@ num Postgres embutido (PGlite): **`npm run test:db` — rodar sempre que mexer e
   Exceção: cadastrar/editar viagem (`FormViagem`) abre numa página inteira no lugar da lista (ou do
   detalhe), com "← Viagens" no topo; Salvar e Cancelar voltam para a tela anterior.
 - Escolhas no painel: **3 opções ou mais = lista** (`Seletor`); **2 opções = botões** (`Segmentado`).
+- Texto com sugestões: `CampoSugestao` (`src/components/ui/campo-sugestao.tsx`): digita, ↑ ↓ e Enter ou clique
+  escolhe, texto livre vale; `proximo` leva o cursor ao campo seguinte ao escolher. Na web a lista é desenhada
+  num `Portal` (por cima de tudo, inclusive da `Janela`). Cidades: lista do IBGE em `src/constants/cidades.json`
+  ("Cidade/UF") via `useSugestoesCidade` (as já usadas em viagens/clientes primeiro). Cliente da viagem: busca
+  nos cadastrados + botão que cadastra (nome já preenchido) ou edita (lápis) pelo `FormCliente`.
   No app do motorista as escolhas continuam em botões grandes (celular, uso no posto).
 - Dados: `useCarregar(funcaoDoService)`; acesso ao Supabase só em `src/services/*.service.ts`.
 - Entrada e exibição pt-BR em `src/utils/formato.ts`; erros do banco traduzidos em `src/utils/erros.ts`.

@@ -87,6 +87,7 @@ export type DadosViagem = Pick<
   | 'valor_frete'
   | 'valor_adiantamento'
   | 'forma_pagamento_frete'
+  | 'endereco_entrega'
   | 'observacoes'
   | 'exige_canhoto'
 >;

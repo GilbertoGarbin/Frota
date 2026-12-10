@@ -1,7 +1,8 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { FormCliente } from '@/components/gestor/form-cliente';
 import { FormFormaRecebimento } from '@/components/gestor/forma-recebimento';
 import { Pagina } from '@/components/gestor/pagina';
 import { Aviso } from '@/components/ui/aviso';
@@ -9,11 +10,13 @@ import { Botao } from '@/components/ui/botao';
 import { BotaoIcone } from '@/components/ui/botao-icone';
 import { Campo, FormularioCompacto } from '@/components/ui/campo';
 import { CampoData } from '@/components/ui/campo-data';
+import { CampoSugestao, normalizar, type ItemSugestao } from '@/components/ui/campo-sugestao';
 import { LinhaForm } from '@/components/ui/linha-form';
 import { Mensagem, type ConteudoMensagem } from '@/components/ui/mensagem';
 import { Segmentado } from '@/components/ui/segmentado';
 import { Seletor } from '@/components/ui/seletor';
 import { Cores, Espaco, Raio } from '@/constants/tema';
+import { useSugestoesCidade } from '@/hooks/use-sugestoes-cidade';
 import type { Cliente } from '@/services/clientes.service';
 import { carregarConfiguracoes } from '@/services/configuracoes.service';
 import {
@@ -37,7 +40,6 @@ type Props = {
   aoFechar: (salvou: boolean) => void;
 };
 
-const AVULSO = 'avulso';
 const SEM_FORMA = 'nenhuma';
 const TEXTO_ANTIGO = 'texto-antigo';
 
@@ -53,9 +55,21 @@ type Sugestao = { rota: string; valor: number | null; quantidade: number };
 export function FormViagem({ viagem, motoristas, veiculos, clientes, formas, aoFechar }: Props) {
   const [motoristaId, setMotoristaId] = useState(viagem?.motorista_id ?? null);
   const [veiculoId, setVeiculoId] = useState(viagem?.veiculo_id ?? null);
-  // cliente cadastrado (id) ou avulso: só o nome digitado (ex.: uma mudança)
-  const [clienteId, setClienteId] = useState<string>(viagem?.cliente_id ?? AVULSO);
-  const [cliente, setCliente] = useState(viagem && !viagem.cliente_id ? (viagem.cliente ?? '') : '');
+  // cliente: o que está escrito no campo; clienteId só quando é um cliente cadastrado
+  // (sem cadastro fica só o nome digitado, frete avulso — ex.: uma mudança)
+  const [clientesCriados, setClientesCriados] = useState<Cliente[]>([]);
+  const [clienteId, setClienteId] = useState<string | null>(viagem?.cliente_id ?? null);
+  const [cliente, setCliente] = useState(
+    (viagem?.cliente_id ? clientes.find((c) => c.id === viagem.cliente_id)?.nome : null) ?? viagem?.cliente ?? '',
+  );
+  // janela de cliente: null = fechada; 'novo' = cadastrar; Cliente = editar o escolhido
+  const [janelaCliente, setJanelaCliente] = useState<'novo' | Cliente | null>(null);
+  const [enderecoEntrega, setEnderecoEntrega] = useState(viagem?.endereco_entrega ?? '');
+  // escolher cliente/cidade na lista leva o cursor ao campo seguinte
+  const sugestoesCidade = useSugestoesCidade();
+  const dataRef = useRef<TextInput>(null);
+  const destinoRef = useRef<TextInput>(null);
+  const enderecoRef = useRef<TextInput>(null);
   const [origem, setOrigem] = useState(viagem?.origem ?? '');
   const [destino, setDestino] = useState(viagem?.destino ?? '');
   const [carga, setCarga] = useState(viagem?.carga ?? '');
@@ -87,19 +101,27 @@ export function FormViagem({ viagem, motoristas, veiculos, clientes, formas, aoF
   ];
   const formaEscolhida = todasFormas.find((f) => f.id === formaId);
 
+  // cadastrados ou editados aqui valem por cima da lista recebida
+  const todosClientes = [...clientesCriados, ...clientes.filter((c) => !clientesCriados.some((n) => n.id === c.id))];
+  const clientesDaLista = todosClientes.filter((c) => c.ativo || c.id === viagem?.cliente_id);
+  const clienteEscolhido = clienteId ? todosClientes.find((c) => c.id === clienteId) : undefined;
+  const sugestoesCliente: ItemSugestao[] = clientesDaLista.map((c) => ({ chave: c.id, titulo: c.nome, detalhe: c.cidade }));
+
   // escolher o cliente traz a forma de recebimento dele (dá para trocar só nesta viagem)
-  function aoEscolherCliente(id: string) {
-    setClienteId(id);
-    const daCliente = clientes.find((c) => c.id === id)?.forma_recebimento_id;
-    if (daCliente) setFormaId(daCliente);
+  function aoEscolherCliente(c: Cliente) {
+    setCliente(c.nome);
+    setClienteId(c.id);
+    if (c.forma_recebimento_id) setFormaId(c.forma_recebimento_id);
   }
 
-  const opcoesCliente = [
-    { valor: AVULSO, rotulo: 'Sem cadastro (digitar o nome)' },
-    ...clientes
-      .filter((c) => c.ativo || c.id === viagem?.cliente_id)
-      .map((c) => ({ valor: c.id, rotulo: c.cidade ? `${c.nome} · ${c.cidade}` : c.nome })),
-  ];
+  // digitar: se o texto for o nome de um cliente cadastrado, vale como escolhido; senão é frete avulso
+  function aoDigitarCliente(texto: string) {
+    setCliente(texto);
+    const igual = clientesDaLista.find((c) => normalizar(c.nome) === normalizar(texto));
+    if (igual) {
+      if (igual.id !== clienteId) aoEscolherCliente(igual);
+    } else setClienteId(null);
+  }
   const opcoesVeiculo = veiculos
     .filter((v) => v.status === 'ativo' || v.id === viagem?.veiculo_id)
     .map((v) => ({ valor: v.id, rotulo: `${v.placa} · ${v.modelo}` }));
@@ -169,8 +191,9 @@ export function FormViagem({ viagem, motoristas, veiculos, clientes, formas, aoF
     const dados = {
       motorista_id: motoristaId,
       veiculo_id: veiculoId,
-      cliente_id: clienteId === AVULSO ? null : clienteId,
-      cliente: clienteId === AVULSO ? cliente.trim() || null : null,
+      cliente_id: clienteId,
+      cliente: clienteId ? null : cliente.trim() || null,
+      endereco_entrega: enderecoEntrega.trim() || null,
       origem: origem.trim(),
       destino: destino.trim(),
       carga: carga.trim() || null,
@@ -243,16 +266,64 @@ export function FormViagem({ viagem, motoristas, veiculos, clientes, formas, aoF
 
           <Bloco titulo="Rota e carga">
             <LinhaForm minimo={220}>
-              <Seletor rotulo="Cliente" opcoes={opcoesCliente} valor={clienteId} onChange={aoEscolherCliente} />
-              <CampoData rotulo="Data prevista *" valor={data} onChange={setData} />
+              <View style={styles.formaLinha}>
+                <View style={styles.formaCampo}>
+                  <CampoSugestao
+                    rotulo="Cliente"
+                    valor={cliente}
+                    onChangeText={aoDigitarCliente}
+                    onEscolher={(item) => {
+                      const c = clientesDaLista.find((x) => x.id === item.chave);
+                      if (c) aoEscolherCliente(c);
+                    }}
+                    itens={sugestoesCliente}
+                    minimoLetras={1}
+                    proximo={dataRef}
+                    placeholder="Digite o nome do cliente"
+                    ajuda="Escolha um cliente cadastrado ou deixe só o nome digitado (frete avulso, ex.: uma mudança)."
+                  />
+                </View>
+                <View style={styles.formaMais}>
+                  {clienteEscolhido ? (
+                    <BotaoIcone icone="pencil-outline" rotulo="Editar cliente" onPress={() => setJanelaCliente(clienteEscolhido)} />
+                  ) : (
+                    <BotaoIcone icone="account-plus-outline" rotulo="Cadastrar cliente" onPress={() => setJanelaCliente('novo')} />
+                  )}
+                </View>
+              </View>
+              <CampoData ref={dataRef} rotulo="Data prevista *" valor={data} onChange={setData} />
             </LinhaForm>
-            {clienteId === AVULSO ? (
-              <Campo rotulo="Nome do cliente (opcional)" value={cliente} onChangeText={setCliente} placeholder="Ex.: mudança do Gilberto" />
-            ) : null}
             <LinhaForm minimo={220}>
-              <Campo rotulo="Origem *" value={origem} onChangeText={setOrigem} placeholder="Ex.: Curitiba" />
-              <Campo rotulo="Destino *" value={destino} onChangeText={setDestino} placeholder="Ex.: Pato Branco" />
+              <CampoSugestao
+                rotulo="Origem *"
+                valor={origem}
+                onChangeText={setOrigem}
+                onEscolher={(item) => setOrigem(item.titulo)}
+                itens={sugestoesCidade}
+                minimoLetras={2}
+                proximo={destinoRef}
+                placeholder="Ex.: Curitiba/PR"
+              />
+              <CampoSugestao
+                ref={destinoRef}
+                rotulo="Destino *"
+                valor={destino}
+                onChangeText={setDestino}
+                onEscolher={(item) => setDestino(item.titulo)}
+                itens={sugestoesCidade}
+                minimoLetras={2}
+                proximo={enderecoRef}
+                placeholder="Ex.: Pato Branco/PR"
+              />
             </LinhaForm>
+            <Campo
+              ref={enderecoRef}
+              rotulo="Endereço de entrega"
+              value={enderecoEntrega}
+              onChangeText={setEnderecoEntrega}
+              placeholder="Rua, número, bairro e uma referência"
+              ajuda="O motorista vê no app."
+            />
             <LinhaForm minimo={220}>
               <Campo rotulo="Carga (opcional)" value={carga} onChangeText={setCarga} placeholder="Ex.: soja a granel" />
               <Segmentado
@@ -326,7 +397,22 @@ export function FormViagem({ viagem, motoristas, veiculos, clientes, formas, aoF
               inicial não é pedido aqui — o motorista informa ao confirmar a saída.
             </Text>
           )}
-          {criandoForma ? (
+          {janelaCliente ? (
+        <FormCliente
+          cliente={janelaCliente === 'novo' ? null : janelaCliente}
+          // sem cliente escolhido, o nome digitado já vai para o cadastro
+          nomeInicial={clienteId ? '' : cliente.trim()}
+          formas={todasFormas}
+          aoRecarregarFormas={() => listarFormasRecebimento().then(setFormasCriadas, () => {})}
+          aoFechar={(salvo) => {
+            setJanelaCliente(null);
+            if (!salvo) return;
+            setClientesCriados((l) => [salvo, ...l.filter((c) => c.id !== salvo.id)]);
+            aoEscolherCliente(salvo);
+          }}
+        />
+      ) : null}
+      {criandoForma ? (
             <FormFormaRecebimento
               forma={null}
               aoFechar={async (id) => {
