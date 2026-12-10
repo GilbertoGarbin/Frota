@@ -71,7 +71,9 @@ export default function Viagens() {
       />
     ) : null;
 
-  // editar abre a janela por cima do detalhe da viagem
+  // cadastrar e editar abrem numa página inteira, no lugar da lista ou do detalhe
+  if (formulario) return formulario;
+
   const detalheId = modo.tipo === 'detalhe' ? modo.id : modo.tipo === 'editar' ? modo.viagem.id : null;
   if (dados && detalheId) {
     const viagem = dados.viagens.find((v) => v.id === detalheId);
@@ -88,7 +90,6 @@ export default function Viagens() {
           }}
           aoEditar={(v) => setModo({ tipo: 'editar', viagem: v })}
         />
-        {formulario}
       </>
     );
   }
@@ -137,7 +138,6 @@ export default function Viagens() {
           ))}
         </View>
       )}
-      {formulario}
     </Pagina>
   );
 }

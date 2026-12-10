@@ -1,12 +1,13 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useEffect, useState, type ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { FormFormaRecebimento } from '@/components/gestor/forma-recebimento';
+import { Pagina } from '@/components/gestor/pagina';
 import { Aviso } from '@/components/ui/aviso';
 import { Botao } from '@/components/ui/botao';
 import { BotaoIcone } from '@/components/ui/botao-icone';
-import { Campo } from '@/components/ui/campo';
-import { Janela } from '@/components/ui/janela';
+import { Campo, FormularioCompacto } from '@/components/ui/campo';
 import { CampoData } from '@/components/ui/campo-data';
 import { LinhaForm } from '@/components/ui/linha-form';
 import { Mensagem, type ConteudoMensagem } from '@/components/ui/mensagem';
@@ -191,136 +192,154 @@ export function FormViagem({ viagem, motoristas, veiculos, clientes, formas, aoF
   }
 
   return (
-    <Janela visivel titulo={viagem ? 'Editar viagem' : 'Nova viagem'} aoFechar={() => aoFechar(false)}>
-      <Mensagem mensagem={mensagem} aoFechar={() => setMensagem(null)} />
-      {opcoesMotorista.length === 0 ? (
-        <Aviso tipo="info">Cadastre um motorista ativo em “Motoristas” antes de criar a viagem.</Aviso>
-      ) : null}
+    // página inteira no lugar da lista (ou do detalhe, ao editar); Salvar e Cancelar voltam para lá
+    <Pagina
+      titulo={viagem ? 'Editar viagem' : 'Nova viagem'}
+      subtitulo={viagem ? `${viagem.origem} → ${viagem.destino}` : 'Atribua a viagem a um motorista e a um caminhão.'}
+      media
+      topo={
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => aoFechar(false)}
+          hitSlop={8}
+          style={({ hovered }) => [styles.voltar, hovered && styles.voltarHover]}>
+          <MaterialCommunityIcons name="arrow-left" size={16} color={Cores.primaria} />
+          <Text style={styles.voltarTexto}>{viagem ? 'Voltar para a viagem' : 'Viagens'}</Text>
+        </Pressable>
+      }>
+      <FormularioCompacto>
+        <View style={styles.form}>
+          <Mensagem mensagem={mensagem} aoFechar={() => setMensagem(null)} />
+          {opcoesMotorista.length === 0 ? (
+            <Aviso tipo="info">Cadastre um motorista ativo em “Motoristas” antes de criar a viagem.</Aviso>
+          ) : null}
 
-      <Bloco>
-        <LinhaForm minimo={260}>
-          {iniciada ? (
-            <Campo
-              rotulo="Motorista"
-              value={opcoesMotorista.find((o) => o.valor === motoristaId)?.rotulo ?? '—'}
-              editable={false}
-            />
-          ) : (
-            <Seletor rotulo="Motorista *" opcoes={opcoesMotorista} valor={motoristaId} onChange={aoEscolherMotorista} />
-          )}
-          {iniciada ? (
-            <Campo rotulo="Veículo" value={opcoesVeiculo.find((o) => o.valor === veiculoId)?.rotulo ?? '—'} editable={false} />
-          ) : (
-            <Seletor
-              rotulo="Veículo *"
-              opcoes={opcoesVeiculo}
-              valor={veiculoId}
-              onChange={setVeiculoId}
-              ajuda={opcoesVeiculo.length === 0 ? 'Cadastre um veículo ativo em “Veículos”.' : undefined}
-            />
-          )}
-        </LinhaForm>
-        {/* depois de iniciada a viagem está no app do motorista e o combustível sai do km do caminhão */}
-        {iniciada ? <Text style={styles.notaPequena}>Motorista e veículo não mudam depois que a viagem começou.</Text> : null}
-      </Bloco>
-
-      <Bloco titulo="Rota e carga">
-        <LinhaForm minimo={220}>
-          <Seletor rotulo="Cliente" opcoes={opcoesCliente} valor={clienteId} onChange={aoEscolherCliente} />
-          <CampoData rotulo="Data prevista *" valor={data} onChange={setData} />
-        </LinhaForm>
-        {clienteId === AVULSO ? (
-          <Campo rotulo="Nome do cliente (opcional)" value={cliente} onChangeText={setCliente} placeholder="Ex.: mudança do Gilberto" />
-        ) : null}
-        <LinhaForm minimo={220}>
-          <Campo rotulo="Origem *" value={origem} onChangeText={setOrigem} placeholder="Ex.: Curitiba" />
-          <Campo rotulo="Destino *" value={destino} onChangeText={setDestino} placeholder="Ex.: Pato Branco" />
-        </LinhaForm>
-        <LinhaForm minimo={220}>
-          <Campo rotulo="Carga (opcional)" value={carga} onChangeText={setCarga} placeholder="Ex.: soja a granel" />
-          <Segmentado
-            rotulo="Exige canhoto para finalizar"
-            opcoes={SIM_NAO}
-            valor={exigeCanhoto === null ? null : exigeCanhoto ? 'sim' : 'nao'}
-            onChange={(v) => setExigeCanhoto(v === 'sim')}
-            ajuda="Vem do padrão em Configurações; troque só se esta viagem for diferente."
-          />
-        </LinhaForm>
-      </Bloco>
-
-      <Bloco titulo="Valores">
-        <LinhaForm minimo={260}>
-          <Campo
-            rotulo="Valor do frete (R$) *"
-            value={frete}
-            onChangeText={(t) => setFrete(mascararDecimal(t))}
-            keyboardType="numeric"
-            inputMode="decimal"
-            placeholder="Ex.: 2.500,00"
-          />
-          <View style={styles.formaLinha}>
-            <View style={styles.formaCampo}>
-              <Seletor
-                rotulo="Forma de recebimento"
-                opcoes={opcoesForma}
-                valor={formaId}
-                onChange={setFormaId}
-                ajuda={formaEscolhida ? descreverParcelas(formaEscolhida.parcelas) : undefined}
-              />
-            </View>
-            <View style={styles.formaMais}>
-              <BotaoIcone icone="plus" rotulo="Cadastrar forma de recebimento" onPress={() => setCriandoForma(true)} />
-            </View>
-          </View>
-        </LinhaForm>
-        <LinhaForm minimo={260}>
-          <View>
-            {/* a sugestão (média da rota) fica dentro do campo e some quando a pessoa digita */}
-            <Campo
-              rotulo="Adiantamento ao motorista (R$)"
-              value={adiantamento}
-              onChangeText={(t) => setAdiantamento(mascararDecimal(t))}
-              keyboardType="numeric"
-              inputMode="decimal"
-              placeholder={placeholderAdiantamento(rota, sugestaoDaRota)}
-            />
-            {sugestaoDaRota?.valor != null && !adiantamento ? (
-              <View style={styles.adiantamento}>
-                <Botao
-                  titulo="Usar o sugerido"
-                  variante="link"
-                  compacto
-                  onPress={() => setAdiantamento(formatarDecimal(sugestaoDaRota.valor))}
+          <Bloco>
+            <LinhaForm minimo={260}>
+              {iniciada ? (
+                <Campo
+                  rotulo="Motorista"
+                  value={opcoesMotorista.find((o) => o.valor === motoristaId)?.rotulo ?? '—'}
+                  editable={false}
                 />
-              </View>
-            ) : null}
-          </View>
-          <View />
-        </LinhaForm>
-      </Bloco>
+              ) : (
+                <Seletor rotulo="Motorista *" opcoes={opcoesMotorista} valor={motoristaId} onChange={aoEscolherMotorista} />
+              )}
+              {iniciada ? (
+                <Campo rotulo="Veículo" value={opcoesVeiculo.find((o) => o.valor === veiculoId)?.rotulo ?? '—'} editable={false} />
+              ) : (
+                <Seletor
+                  rotulo="Veículo *"
+                  opcoes={opcoesVeiculo}
+                  valor={veiculoId}
+                  onChange={setVeiculoId}
+                  ajuda={opcoesVeiculo.length === 0 ? 'Cadastre um veículo ativo em “Veículos”.' : undefined}
+                />
+              )}
+            </LinhaForm>
+            {/* depois de iniciada a viagem está no app do motorista e o combustível sai do km do caminhão */}
+            {iniciada ? <Text style={styles.notaPequena}>Motorista e veículo não mudam depois que a viagem começou.</Text> : null}
+          </Bloco>
 
-      <View style={styles.botoes}>
-        <Botao titulo={viagem ? 'Salvar' : 'Salvar e atribuir'} onPress={aoSalvar} carregando={salvando} />
-        <Botao titulo="Cancelar" variante="link" onPress={() => aoFechar(false)} />
-      </View>
-      {viagem ? null : (
-        <Text style={styles.nota}>
-          A viagem é criada como “programada” e aparece em “Próximas viagens” no app do motorista. O km
-          inicial não é pedido aqui — o motorista informa ao confirmar a saída.
-        </Text>
-      )}
-      {criandoForma ? (
-        <FormFormaRecebimento
-          forma={null}
-          aoFechar={async (id) => {
-            setCriandoForma(false);
-            if (!id) return;
-            setFormaId(id);
-            setFormasCriadas(await listarFormasRecebimento().catch(() => []));
-          }}
-        />
-      ) : null}
-    </Janela>
+          <Bloco titulo="Rota e carga">
+            <LinhaForm minimo={220}>
+              <Seletor rotulo="Cliente" opcoes={opcoesCliente} valor={clienteId} onChange={aoEscolherCliente} />
+              <CampoData rotulo="Data prevista *" valor={data} onChange={setData} />
+            </LinhaForm>
+            {clienteId === AVULSO ? (
+              <Campo rotulo="Nome do cliente (opcional)" value={cliente} onChangeText={setCliente} placeholder="Ex.: mudança do Gilberto" />
+            ) : null}
+            <LinhaForm minimo={220}>
+              <Campo rotulo="Origem *" value={origem} onChangeText={setOrigem} placeholder="Ex.: Curitiba" />
+              <Campo rotulo="Destino *" value={destino} onChangeText={setDestino} placeholder="Ex.: Pato Branco" />
+            </LinhaForm>
+            <LinhaForm minimo={220}>
+              <Campo rotulo="Carga (opcional)" value={carga} onChangeText={setCarga} placeholder="Ex.: soja a granel" />
+              <Segmentado
+                rotulo="Exige canhoto para finalizar"
+                opcoes={SIM_NAO}
+                valor={exigeCanhoto === null ? null : exigeCanhoto ? 'sim' : 'nao'}
+                onChange={(v) => setExigeCanhoto(v === 'sim')}
+                ajuda="Vem do padrão em Configurações; troque só se esta viagem for diferente."
+              />
+            </LinhaForm>
+          </Bloco>
+
+          <Bloco titulo="Valores">
+            <LinhaForm minimo={260}>
+              <Campo
+                rotulo="Valor do frete (R$) *"
+                value={frete}
+                onChangeText={(t) => setFrete(mascararDecimal(t))}
+                keyboardType="numeric"
+                inputMode="decimal"
+                placeholder="Ex.: 2.500,00"
+              />
+              <View style={styles.formaLinha}>
+                <View style={styles.formaCampo}>
+                  <Seletor
+                    rotulo="Forma de recebimento"
+                    opcoes={opcoesForma}
+                    valor={formaId}
+                    onChange={setFormaId}
+                    ajuda={formaEscolhida ? descreverParcelas(formaEscolhida.parcelas) : undefined}
+                  />
+                </View>
+                <View style={styles.formaMais}>
+                  <BotaoIcone icone="plus" rotulo="Cadastrar forma de recebimento" onPress={() => setCriandoForma(true)} />
+                </View>
+              </View>
+            </LinhaForm>
+            <LinhaForm minimo={260}>
+              <View>
+                {/* a sugestão (média da rota) fica dentro do campo e some quando a pessoa digita */}
+                <Campo
+                  rotulo="Adiantamento ao motorista (R$)"
+                  value={adiantamento}
+                  onChangeText={(t) => setAdiantamento(mascararDecimal(t))}
+                  keyboardType="numeric"
+                  inputMode="decimal"
+                  placeholder={placeholderAdiantamento(rota, sugestaoDaRota)}
+                />
+                {sugestaoDaRota?.valor != null && !adiantamento ? (
+                  <View style={styles.adiantamento}>
+                    <Botao
+                      titulo="Usar o sugerido"
+                      variante="link"
+                      compacto
+                      onPress={() => setAdiantamento(formatarDecimal(sugestaoDaRota.valor))}
+                    />
+                  </View>
+                ) : null}
+              </View>
+              <View />
+            </LinhaForm>
+          </Bloco>
+
+          <View style={styles.botoes}>
+            <Botao titulo={viagem ? 'Salvar' : 'Salvar e atribuir'} onPress={aoSalvar} carregando={salvando} />
+            <Botao titulo="Cancelar" variante="link" onPress={() => aoFechar(false)} />
+          </View>
+          {viagem ? null : (
+            <Text style={styles.nota}>
+              A viagem é criada como “programada” e aparece em “Próximas viagens” no app do motorista. O km
+              inicial não é pedido aqui — o motorista informa ao confirmar a saída.
+            </Text>
+          )}
+          {criandoForma ? (
+            <FormFormaRecebimento
+              forma={null}
+              aoFechar={async (id) => {
+                setCriandoForma(false);
+                if (!id) return;
+                setFormaId(id);
+                setFormasCriadas(await listarFormasRecebimento().catch(() => []));
+              }}
+            />
+          ) : null}
+        </View>
+      </FormularioCompacto>
+    </Pagina>
   );
 }
 
@@ -343,6 +362,10 @@ function Bloco({ titulo, children }: { titulo?: string; children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
+  form: { gap: Espaco.md },
+  voltar: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', minHeight: 34 },
+  voltarHover: { opacity: 0.75 },
+  voltarTexto: { fontSize: 13, fontWeight: '600', color: Cores.primaria },
   bloco: {
     gap: Espaco.sm,
     padding: Espaco.md,
