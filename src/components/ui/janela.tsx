@@ -1,5 +1,5 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { FormularioCompacto } from '@/components/ui/campo';
@@ -20,6 +20,24 @@ type Props = {
  * escurecido, título com botão de fechar e conteúdo rolável. No celular ocupa quase a tela toda.
  */
 export function Janela({ visivel, titulo, subtitulo, aoFechar, largura, children }: Props) {
+  const conteudoRef = useRef<View>(null);
+  // web: ao abrir, o cursor já vai para o primeiro campo — só quando o primeiro campo é de digitar
+  // (não pula uma lista de escolha nem botões de opção, nem foca campo travado). No celular não:
+  // o teclado abriria sozinho por cima da tela.
+  useEffect(() => {
+    if (!visivel || Platform.OS !== 'web') return;
+    const espera = setTimeout(() => {
+      const raiz = conteudoRef.current as unknown as HTMLElement | null;
+      // a pessoa já clicou num campo da janela: não tira o cursor de lá
+      const atual = document.activeElement;
+      if (raiz && atual && raiz.contains(atual) && (atual instanceof HTMLInputElement || atual instanceof HTMLTextAreaElement)) return;
+      const primeiro = raiz?.querySelector('input, textarea, [data-testid="seletor"], [role="radio"]');
+      if (primeiro instanceof HTMLInputElement || primeiro instanceof HTMLTextAreaElement) {
+        if (!primeiro.readOnly && !primeiro.disabled) primeiro.focus();
+      }
+    }, 80);
+    return () => clearTimeout(espera);
+  }, [visivel]);
   return (
     <Modal visible={visivel} transparent animationType="fade" onRequestClose={aoFechar}>
       <KeyboardAvoidingView style={styles.fundo} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -37,7 +55,9 @@ export function Janela({ visivel, titulo, subtitulo, aoFechar, largura, children
           </View>
           <ScrollView contentContainerStyle={styles.conteudo} keyboardShouldPersistTaps="handled">
             {/* toda janela de cadastro usa campos compactos (explicações no ⓘ) */}
-            <FormularioCompacto>{children}</FormularioCompacto>
+            <View ref={conteudoRef} style={styles.miolo}>
+              <FormularioCompacto>{children}</FormularioCompacto>
+            </View>
           </ScrollView>
         </View>
       </KeyboardAvoidingView>
@@ -75,4 +95,5 @@ const styles = StyleSheet.create({
   titulo: { fontSize: 18, fontWeight: '700', color: Cores.texto },
   subtitulo: { fontSize: 13, color: Cores.textoSuave },
   conteudo: { gap: Espaco.md, padding: Espaco.xl },
+  miolo: { gap: Espaco.md },
 });

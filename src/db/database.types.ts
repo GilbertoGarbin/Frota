@@ -1300,6 +1300,7 @@ export type Database = {
           criado_por: string | null
           data_hora_chegada: string | null
           data_prevista: string
+          data_prevista_chegada: string | null
           destino: string
           endereco_entrega: string | null
           exige_canhoto: boolean
@@ -1342,6 +1343,7 @@ export type Database = {
           criado_por?: string | null
           data_hora_chegada?: string | null
           data_prevista?: string
+          data_prevista_chegada?: string | null
           destino: string
           endereco_entrega?: string | null
           exige_canhoto: boolean
@@ -1383,6 +1385,7 @@ export type Database = {
           criado_por?: string | null
           data_hora_chegada?: string | null
           data_prevista?: string
+          data_prevista_chegada?: string | null
           destino?: string
           endereco_entrega?: string | null
           exige_canhoto?: boolean
@@ -1692,6 +1695,7 @@ export type Database = {
           comissao_valor: number
           data_hora_chegada: string
           data_prevista: string
+          data_prevista_chegada: string
           destino: string
           editavel: boolean
           endereco_entrega: string

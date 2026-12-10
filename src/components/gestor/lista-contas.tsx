@@ -31,6 +31,8 @@ export type ContaDaLista = ContaEditavel & {
   /** valor + juros - desconto: o que vale nos totais */
   valorFinal: number;
   viagem: ViagemDaConta | null;
+  /** texto no lugar da data quando ainda não tem vencimento (ex.: parcela que vence na entrega) */
+  semData?: string;
 };
 
 export function contaDeRecebimento(r: ContaReceber): ContaDaLista {
@@ -48,6 +50,8 @@ export function contaDeRecebimento(r: ContaReceber): ContaDaLista {
     vencimento: r.vencimento,
     quitadoEm: r.recebido_em,
     viagem: r.viagem,
+    // parcela da entrega sem previsão de chegada: a data vem quando a viagem terminar
+    semData: r.base === 'entrega' ? 'Na entrega' : undefined,
   };
 }
 
@@ -154,7 +158,7 @@ export function ListaContas({ tipo, contas, erro, aoMarcar, aoEditar, acaoExtra 
     {
       titulo: 'Vencimento',
       largura: 110,
-      celula: (c) => (c.vencimento ? formatarData(c.vencimento) : 'Sem data'),
+      celula: (c) => (c.vencimento ? formatarData(c.vencimento) : (c.semData ?? 'Sem data')),
     },
     {
       titulo: 'Descrição',

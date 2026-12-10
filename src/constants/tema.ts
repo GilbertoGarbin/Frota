@@ -4,6 +4,8 @@ export const Cores = {
   primaria: '#0066FF',
   primariaEscura: '#0C447C',
   chipClaro: '#EFF6FF',
+  /** linha com o mouse em cima (tabelas, lista de viagens, lançamentos) */
+  destaque: '#DBEAFE',
   sucesso: '#00B87C',
   sucessoFundo: '#E3F7EF',
   sucessoTexto: '#00694A',

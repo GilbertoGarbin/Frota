@@ -97,6 +97,8 @@ export function Seletor<T extends string>({
       {compacto ? null : <Text style={[styles.rotulo, denso && styles.rotuloDenso]}>{rotulo}</Text>}
       <Pressable
         ref={caixaRef}
+        // a Janela reconhece a lista de escolha e não pula para o campo de digitar depois dela
+        testID="seletor"
         accessibilityRole="button"
         accessibilityLabel={rotulo}
         accessibilityHint="Abre a lista para escolher"

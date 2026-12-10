@@ -81,6 +81,8 @@ export function FormViagem({ viagem, motoristas, veiculos, clientes, formas, aoF
   const [formasCriadas, setFormasCriadas] = useState<FormaRecebimento[]>([]);
   const [criandoForma, setCriandoForma] = useState(false);
   const [data, setData] = useState(formatarData(viagem?.data_prevista ?? hojeIso()));
+  // previsão de chegada (opcional): a parcela do frete "na entrega" vence por ela até a chegada real
+  const [chegada, setChegada] = useState(viagem?.data_prevista_chegada ? formatarData(viagem.data_prevista_chegada) : '');
   const [frete, setFrete] = useState(viagem ? formatarDecimal(viagem.valor_frete) : '');
   const [adiantamento, setAdiantamento] = useState(
     viagem && viagem.valor_adiantamento > 0 ? formatarDecimal(viagem.valor_adiantamento) : '',
@@ -177,12 +179,15 @@ export function FormViagem({ viagem, motoristas, veiculos, clientes, formas, aoF
       !veiculoId && 'Veículo',
       !origem.trim() && 'Origem',
       !destino.trim() && 'Destino',
-      !data.trim() && 'Data prevista',
+      !data.trim() && 'Previsão de saída',
       !frete.trim() && 'Valor do frete',
     ].filter((item): item is string => !!item);
     if (faltando.length > 0) return setMensagem({ titulo: 'Preencha os campos obrigatórios', itens: faltando });
     const invalido = (texto: string) => setMensagem({ titulo: 'Confira a viagem', texto });
-    if (!dataPrevista) return invalido('Data prevista inválida. Use dia/mês/ano.');
+    if (!dataPrevista) return invalido('Previsão de saída inválida. Use dia/mês/ano.');
+    const dataChegada = chegada.trim() ? lerData(chegada) : null;
+    if (chegada.trim() && !dataChegada) return invalido('Previsão de chegada inválida. Use dia/mês/ano.');
+    if (dataChegada && dataChegada < dataPrevista) return invalido('A previsão de chegada não pode ser antes da previsão de saída.');
     if (valorFrete === null || Number.isNaN(valorFrete)) return invalido('Valor do frete inválido.');
     if (Number.isNaN(valorAdiantamento)) return invalido('Adiantamento inválido.');
     if (!motoristaId || !veiculoId) return;
@@ -200,6 +205,7 @@ export function FormViagem({ viagem, motoristas, veiculos, clientes, formas, aoF
       forma_recebimento_id: formaId === SEM_FORMA || formaId === TEXTO_ANTIGO ? null : formaId,
       forma_pagamento_frete: formaId === TEXTO_ANTIGO ? textoAntigo : null,
       data_prevista: dataPrevista,
+      data_prevista_chegada: dataChegada,
       valor_frete: valorFrete,
       valor_adiantamento: valorAdiantamento,
       exige_canhoto: exigeCanhoto ?? true,
@@ -291,7 +297,15 @@ export function FormViagem({ viagem, motoristas, veiculos, clientes, formas, aoF
                   )}
                 </View>
               </View>
-              <CampoData ref={dataRef} rotulo="Data prevista *" valor={data} onChange={setData} />
+              <LinhaForm minimo={150}>
+                <CampoData ref={dataRef} rotulo="Previsão de saída *" valor={data} onChange={setData} />
+                <CampoData
+                  rotulo="Previsão de chegada"
+                  valor={chegada}
+                  onChange={setChegada}
+                  ajuda="Opcional. A parcela do frete que vence na entrega usa esta data até a viagem ser finalizada; o motorista vê no app."
+                />
+              </LinhaForm>
             </LinhaForm>
             <LinhaForm minimo={220}>
               <CampoSugestao

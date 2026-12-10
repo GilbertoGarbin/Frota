@@ -161,6 +161,10 @@ num Postgres embutido (PGlite): **`npm run test:db` — rodar sempre que mexer e
   admin; iniciada/finalizada: só o admin (também no delete direto, trigger `viagens_pode_excluir`).
 - `viagens.endereco_entrega` (texto livre): o gestor preenche no cadastro; o motorista vê no app (vem em
   `viagens_do_motorista`).
+- Datas previstas: `data_prevista` (tela: "Previsão de saída", obrigatória) e `data_prevista_chegada` (opcional,
+  não antes da saída — check `viagens_chegada_depois_da_saida`; o motorista vê). A parcela com base 'entrega'
+  vence pela chegada real; antes dela, pela previsão de chegada; sem nenhuma, fica sem vencimento
+  ("Vence na entrega" / "Na entrega" nas telas) — `app.base_da_viagem`.
 - Arquivos: bucket privado `comprovantes`, caminho `{tenant_id}/{viagem_id}/{uuid}.{ext}`.
 - Nova tabela = `tenant_id` + FK composta `(tenant_id, x_id)` + RLS + teste de isolamento.
 - Edge Functions em `supabase/functions/` (Deno; fora do `tsc` e do ESLint do app). Deploy:
@@ -182,11 +186,15 @@ num Postgres embutido (PGlite): **`npm run test:db` — rodar sempre que mexer e
 - Cada tela usa `Pagina` (`src/components/gestor/pagina.tsx`), `Tabela`, `Selo`, `Segmentado`, `Campo`
   e `Botao` de `src/components/ui/`. Lista e formulário ficam no mesmo arquivo de rota; o formulário
   substitui a lista enquanto está aberto.
+- Botões de ação com cor: `Botao` variantes `azul` (editar) e `vermelho` (excluir). Linhas e cartões clicáveis
+  destacam ao passar o mouse com `Cores.destaque` (no detalhe da viagem, `LinhaItem`).
 - Formulários de cadastro e de lançamento abrem numa **janela por cima** (`Janela`,
   `src/components/ui/janela.tsx`), com a lista visível atrás. Rodapé sempre com **Salvar e Cancelar**
   juntos. Campos lado a lado com `LinhaForm`; obrigatórios com `*`; faltas e erros na `Mensagem`.
   A janela deixa os campos compactos (altura 40) e mostra o `ajuda` de cada `Campo` como um ⓘ
   ao lado do rótulo (balão ao passar o mouse ou tocar), para não desalinhar os campos.
+  Na web, ao abrir, o cursor vai para o primeiro campo de texto (se o primeiro campo for lista, botões
+  ou só leitura, não foca nada).
   Exceção: cadastrar/editar viagem (`FormViagem`) abre numa página inteira no lugar da lista (ou do
   detalhe), com "← Viagens" no topo; Salvar e Cancelar voltam para a tela anterior.
 - Escolhas no painel: **3 opções ou mais = lista** (`Seletor`); **2 opções = botões** (`Segmentado`).

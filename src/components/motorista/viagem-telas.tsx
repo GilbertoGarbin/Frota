@@ -82,6 +82,7 @@ export function ConfirmarViagem({ viagem }: Props) {
           {viagem.origem} → {viagem.destino}
         </Text>
         <Dado rotulo="Data" valor={formatarData(viagem.data_prevista)} />
+        {viagem.data_prevista_chegada ? <Dado rotulo="Previsão de chegada" valor={formatarData(viagem.data_prevista_chegada)} /> : null}
         <Dado rotulo="Veículo" valor={veiculo ? `${veiculo.placa} · ${veiculo.modelo}` : '—'} />
         {viagem.cliente ? <Dado rotulo="Cliente / embarcador" valor={viagem.cliente} /> : null}
         {viagem.carga ? <Dado rotulo="Carga" valor={viagem.carga} /> : null}
@@ -284,6 +285,12 @@ export function ViagemEmAndamento({ viagem: salva }: Props) {
           </Text>
         ) : null}
       </View>
+      {viagem.data_prevista_chegada ? (
+        <Text style={styles.entrega}>
+          <Text style={styles.entregaRotulo}>Chegada prevista: </Text>
+          {formatarData(viagem.data_prevista_chegada)}
+        </Text>
+      ) : null}
       {viagem.endereco_entrega ? (
         <Text style={styles.entrega}>
           <Text style={styles.entregaRotulo}>Entrega: </Text>

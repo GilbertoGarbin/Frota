@@ -1210,9 +1210,10 @@ test('financeiro: recebimentos pela forma, complemento, adiantamento e pagamento
   assert.equal(rs.length, 2);
   assert.equal(Number(rs[0].valor), 700.01);
   assert.equal(Number(rs[1].valor), 300); // 1000,01 - 700,01
-  // antes de sair: data prevista (sexta 02/10); +10 corridos = 12/10 (segunda) → quarta 14/10
+  // antes de sair: a da saída vence na data prevista (sexta 02/10); a da entrega, sem previsão de
+  // chegada, fica sem data ("vence na entrega")
   assert.equal(dia(rs[0].vencimento), '2026-10-02');
-  assert.equal(dia(rs[1].vencimento), '2026-10-14');
+  assert.equal(rs[1].vencimento, null);
 
   // saída real em 05/10 e entrega em 08/10 (quinta) → +10 = 18/10 (domingo) → quarta 21/10
   await como(gestorA, () => q(`select iniciar_viagem($1, 1000, '2026-10-05T12:00:00-03')`, [vg]));
@@ -1321,6 +1322,40 @@ test('recebimentos acompanham a forma de recebimento da viagem', async () => {
   rs = await parcelas(vSem);
   assert.equal(rs.length, 1);
   assert.notEqual(rs[0].recebido_em, null);
+});
+
+test('parcela da entrega: vence pela previsão de chegada; sem previsão fica sem data; chegada real manda', async () => {
+  const vp = await novoVeiculo('PRV1A11');
+  const mp = await novoMotorista('Paulo', '96600000001', vp);
+  const forma = await como(gestorA, async () =>
+    (await um(`insert into formas_recebimento (nome, parcelas) values ('70/30 previsão', $1) returning id`, [
+      JSON.stringify([
+        { percentual: 70, base: 'saida', dias: 0, tipo_dias: 'corridos', dia_semana: null },
+        { percentual: 30, base: 'entrega', dias: 5, tipo_dias: 'corridos', dia_semana: null },
+      ]),
+    ])).id,
+  );
+  const vg = await programar(mp, vp, 1000);
+  const venc = async () =>
+    (await q(`select vencimento::text as v from recebimentos where viagem_id = $1 and origem = 'frete' order by ordem`, [vg])).map((r) => r.v);
+  await como(gestorA, () =>
+    q(`update viagens set data_prevista = '2026-12-10', forma_recebimento_id = $2 where id = $1`, [vg, forma]),
+  );
+  // sem previsão de chegada: a da entrega fica sem data
+  assert.deepEqual(await venc(), ['2026-12-10', null]);
+  // com previsão: previsão + 5 dias
+  await como(gestorA, () => q(`update viagens set data_prevista_chegada = '2026-12-14' where id = $1`, [vg]));
+  assert.deepEqual(await venc(), ['2026-12-10', '2026-12-19']);
+  // previsão antes da saída é recusada
+  await assert.rejects(
+    como(gestorA, () => q(`update viagens set data_prevista_chegada = '2026-12-01' where id = $1`, [vg])),
+    /viagens_chegada_depois_da_saida/,
+  );
+  // chegou (finalizada): vale a chegada real
+  await como(gestorA, () => q(`update viagens set data_hora_chegada = '2026-12-16 15:00-03' where id = $1`, [vg]));
+  assert.deepEqual(await venc(), ['2026-12-10', '2026-12-21']);
+  // o motorista vê a previsão
+  await como(gestorA, () => q(`update viagens set data_hora_chegada = null where id = $1`, [vg]));
 });
 
 test('conta corrigida à mão não é sobrescrita pelo recálculo', async () => {

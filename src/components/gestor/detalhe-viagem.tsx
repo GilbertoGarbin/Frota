@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { FormAbastecimentoGestor, FormDespesaGestor, FormDocumentoGestor } from '@/components/gestor/lancamentos-viagem';
 import { Pagina } from '@/components/gestor/pagina';
@@ -153,6 +153,7 @@ export function DetalheViagem({ viagemId, nomeMotorista, placa, aoVoltar, aoEdit
         </Selo>
         {v.cliente ? <Text style={styles.suave}>Cliente: {v.cliente}</Text> : null}
         {v.carga ? <Text style={styles.suave}>Carga: {v.carga}</Text> : null}
+        {v.data_prevista_chegada ? <Text style={styles.suave}>Chegada prevista: {formatarData(v.data_prevista_chegada)}</Text> : null}
         {v.endereco_entrega ? <Text style={styles.suave}>Entrega: {v.endereco_entrega}</Text> : null}
         {v.forma_pagamento_frete ? <Text style={styles.suave}>Pagamento do frete: {v.forma_pagamento_frete}</Text> : null}
         {v.exige_canhoto ? null : <Text style={styles.suave}>Não exige canhoto</Text>}
@@ -216,24 +217,24 @@ export function DetalheViagem({ viagemId, nomeMotorista, placa, aoVoltar, aoEdit
             <View style={[styles.linha, styles.percursoAcoes]}>
               <Botao titulo="Finalizar viagem" compacto onPress={() => setOperacao('finalizar')} />
               <Botao titulo="Corrigir km" variante="contorno" compacto onPress={() => setCorrigindoKm(true)} />
-              <Botao titulo="Editar viagem" variante="contorno" compacto onPress={() => aoEditar(v)} />
+              <Botao titulo="Editar viagem" variante="azul" compacto onPress={() => aoEditar(v)} />
             </View>
           ) : null}
           {status === 'finalizada' ? (
             <View style={[styles.linha, styles.percursoAcoes]}>
               <Botao titulo="Corrigir km" variante="contorno" compacto onPress={() => setCorrigindoKm(true)} />
-              <Botao titulo="Editar viagem" variante="contorno" compacto onPress={() => aoEditar(v)} />
+              <Botao titulo="Editar viagem" variante="azul" compacto onPress={() => aoEditar(v)} />
             </View>
           ) : null}
           {status === 'programada' && operacao === null ? (
             <View style={[styles.linha, styles.percursoAcoes]}>
               <Botao titulo="Iniciar viagem" compacto onPress={() => setOperacao('iniciar')} />
-              <Botao titulo="Editar viagem" variante="contorno" compacto onPress={() => aoEditar(v)} />
+              <Botao titulo="Editar viagem" variante="azul" compacto onPress={() => aoEditar(v)} />
             </View>
           ) : null}
           {/* programada: gestor ou admin; iniciada/finalizada: só o admin (o banco confere) */}
           {podeExcluir && operacao === null && !confirmandoExcluir ? (
-            <Botao titulo="Excluir viagem" variante="link" compacto onPress={() => setConfirmandoExcluir(true)} />
+            <Botao titulo="Excluir viagem" variante="vermelho" compacto onPress={() => setConfirmandoExcluir(true)} />
           ) : null}
         </View>
         {confirmandoExcluir ? (
@@ -517,7 +518,7 @@ function BlocoComplementos({ viagem, complementos, recebimentos, aoLancar, aoAtu
           // só o tipo "complemento" vira conta a receber própria (as outras somam ao frete)
           const conta = recebimentos.find((r) => r.complemento_id === c.id);
           return (
-            <View key={c.id} style={[styles.item, styles.itemBaixo, styles.itemLado]}>
+            <LinhaItem key={c.id} style={[styles.item, styles.itemBaixo, styles.itemLado]}>
               {/* tocar no lançamento abre a edição */}
               <Pressable
                 accessibilityRole={podeEditar ? 'button' : undefined}
@@ -558,7 +559,7 @@ function BlocoComplementos({ viagem, complementos, recebimentos, aoLancar, aoAtu
                   </View>
                 )}
               </View>
-            </View>
+            </LinhaItem>
           );
         })
       )}
@@ -941,11 +942,11 @@ function BlocoRecebimentos({ viagem, recebimentos, aoGerar }: PropsRecebimentos)
       {recebimentos.map((r) => {
         const situacao = situacaoDaConta(r.vencimento, r.recebido_em);
         return (
-          <View key={r.id} style={[styles.item, styles.itemBaixo]}>
+          <LinhaItem key={r.id} style={[styles.item, styles.itemBaixo]}>
             <View style={styles.itemTexto}>
               <Text style={styles.texto}>
                 {`${formatarMoeda(r.valor_final ?? r.valor)} · ${r.descricao}`}
-                <Text style={styles.suave}>{r.vencimento ? ` · Vence em ${formatarData(r.vencimento)}` : ' · Sem data'}</Text>
+                <Text style={styles.suave}>{r.vencimento ? ` · Vence em ${formatarData(r.vencimento)}` : r.base === 'entrega' ? ' · Vence na entrega' : ' · Sem data'}</Text>
               </Text>
             </View>
             {situacao === 'quitado' ? (
@@ -956,7 +957,7 @@ function BlocoRecebimentos({ viagem, recebimentos, aoGerar }: PropsRecebimentos)
               <Selo tipo="info">A receber</Selo>
             )}
             <Botao titulo="Ver conta" variante="link" mini onPress={() => verConta(r.id, 'recebimento')} />
-          </View>
+          </LinhaItem>
         );
       })}
     </SecaoRecolhivel>
@@ -1082,7 +1083,7 @@ function BlocoRegistros({ dados, placa, aoErro, aoLancar }: PropsRegistros) {
         acao={botaoLancar('abastecimento', 'Lançar abastecimento')}>
         {abastecimentos.length === 0 ? <Text style={styles.suave}>Nenhum abastecimento nesta viagem.</Text> : null}
         {abastecimentos.map((a) => (
-          <View key={a.id} style={[styles.item, styles.itemBaixo]}>
+          <LinhaItem key={a.id} style={[styles.item, styles.itemBaixo]}>
             {textoClicavel(
               'Editar abastecimento',
               () => setEditando({ tipo: 'abastecimento', item: a }),
@@ -1098,7 +1099,7 @@ function BlocoRegistros({ dados, placa, aoErro, aoLancar }: PropsRegistros) {
             {comprovante(a.comprovante_path)}
             <SituacaoPagamento pagamento={pagamentoDo('abastecimento_id', a.id)} viagemId={viagem.id} />
             {acaoRemover('abastecimento', a.id, pagamentoDo('abastecimento_id', a.id))}
-          </View>
+          </LinhaItem>
         ))}
       </SecaoRecolhivel>
 
@@ -1113,7 +1114,7 @@ function BlocoRegistros({ dados, placa, aoErro, aoLancar }: PropsRegistros) {
             acao={botaoLancar('despesa', 'Lançar despesa')}>
             {despesas.length === 0 ? <Text style={styles.suave}>Nenhuma despesa nesta viagem.</Text> : null}
             {despesas.map((d) => (
-              <View key={d.id} style={styles.item}>
+              <LinhaItem key={d.id} style={styles.item}>
                 {textoClicavel(
                   'Editar despesa',
                   () => setEditando({ tipo: 'despesa', item: d }),
@@ -1131,7 +1132,7 @@ function BlocoRegistros({ dados, placa, aoErro, aoLancar }: PropsRegistros) {
                 {comprovante(d.comprovante_path)}
                 <SituacaoPagamento pagamento={pagamentoDo('despesa_id', d.id)} viagemId={viagem.id} />
                 {acaoRemover('despesa', d.id, pagamentoDo('despesa_id', d.id))}
-              </View>
+              </LinhaItem>
             ))}
           </SecaoRecolhivel>
         </View>
@@ -1146,13 +1147,13 @@ function BlocoRegistros({ dados, placa, aoErro, aoLancar }: PropsRegistros) {
             acao={botaoLancar('documento', 'Adicionar documento')}>
             {documentos.length === 0 ? <Text style={styles.suave}>Nenhum documento enviado.</Text> : null}
             {documentos.map((d) => (
-              <View key={d.id} style={styles.item}>
+              <LinhaItem key={d.id} style={styles.item}>
                 <View style={styles.itemTexto}>
                   <Text style={styles.texto}>{NOME_DOCUMENTO[d.tipo] ?? d.tipo}</Text>
                   <Text style={styles.suave}>Enviado em {formatarDataHora(d.enviado_em)}</Text>
                 </View>
                 <Botao titulo="Abrir" variante="link" compacto onPress={() => abrir(d.arquivo_path)} />
-              </View>
+              </LinhaItem>
             ))}
           </SecaoRecolhivel>
         </View>
@@ -1161,7 +1162,7 @@ function BlocoRegistros({ dados, placa, aoErro, aoLancar }: PropsRegistros) {
       {paradas.length > 0 ? (
         <SecaoRecolhivel titulo="Paradas" icone={{ nome: 'map-marker-outline', cor: Cores.textoSuave }} resumo={`${paradas.length} ${paradas.length === 1 ? 'parada' : 'paradas'}`}>
           {paradas.map((p) => (
-            <View key={p.id} style={styles.item}>
+            <LinhaItem key={p.id} style={styles.item}>
               <View style={styles.itemTexto}>
                 <Text style={styles.texto}>
                   {p.local_nome} {p.avaliacao_estrelas ? '★'.repeat(p.avaliacao_estrelas) + '☆'.repeat(5 - p.avaliacao_estrelas) : ''}
@@ -1171,7 +1172,7 @@ function BlocoRegistros({ dados, placa, aoErro, aoLancar }: PropsRegistros) {
                   {p.comentario ? ` · ${p.comentario}` : ''}
                 </Text>
               </View>
-            </View>
+            </LinhaItem>
           ))}
         </SecaoRecolhivel>
       ) : null}
@@ -1263,5 +1264,35 @@ const styles = StyleSheet.create({
   itemTextoLado: { minWidth: 0 },
   itemDireita: { alignItems: 'flex-end', gap: 2, flexShrink: 0 },
   itemClicavel: { cursor: 'pointer', borderRadius: Raio.sm, paddingHorizontal: Espaco.xs, marginHorizontal: -Espaco.xs },
-  itemClicavelSobre: { backgroundColor: Cores.fundo },
+  // a linha inteira já destaca (LinhaItem); o texto que abre a edição só escurece um pouco
+  itemClicavelSobre: { opacity: 0.8 },
+  linhaItem: { paddingHorizontal: Espaco.sm, marginHorizontal: -Espaco.sm, borderRadius: Raio.sm },
+  linhaItemSobre: { backgroundColor: Cores.destaque },
 });
+
+/**
+ * Linha de lançamento: destaca a linha inteira ao passar o mouse (igual às tabelas do painel).
+ * Usa mouseenter/mouseleave do navegador: o "hover" do Pressable some quando o mouse entra no
+ * botão de dentro da linha (o texto que abre a edição).
+ */
+function LinhaItem({ style, children }: { style: StyleProp<ViewStyle>; children: ReactNode }) {
+  const [sobre, setSobre] = useState(false);
+  const ref = useRef<View>(null);
+  useEffect(() => {
+    const el = ref.current as unknown as HTMLElement | null;
+    if (Platform.OS !== 'web' || !el?.addEventListener) return;
+    const entrar = () => setSobre(true);
+    const sair = () => setSobre(false);
+    el.addEventListener('mouseenter', entrar);
+    el.addEventListener('mouseleave', sair);
+    return () => {
+      el.removeEventListener('mouseenter', entrar);
+      el.removeEventListener('mouseleave', sair);
+    };
+  }, []);
+  return (
+    <View ref={ref} style={[style, styles.linhaItem, sobre && styles.linhaItemSobre]}>
+      {children}
+    </View>
+  );
+}

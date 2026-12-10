@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
   linha: { flexDirection: 'row', alignItems: 'center', minHeight: 36 },
   cabecalho: { minHeight: 32, backgroundColor: Cores.fundo, borderBottomWidth: 1, borderBottomColor: Cores.borda },
   zebra: { backgroundColor: Cores.chipClaro },
-  destaque: { backgroundColor: '#DBEAFE' },
+  destaque: { backgroundColor: Cores.destaque },
   celula: { paddingHorizontal: Espaco.md, paddingVertical: Espaco.xs, justifyContent: 'center' },
   titulo: { fontSize: 12, fontWeight: '600', color: Cores.textoSuave, textTransform: 'uppercase' },
   texto: { fontSize: 14, color: Cores.texto },

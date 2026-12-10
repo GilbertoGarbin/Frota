@@ -162,7 +162,7 @@ function CartaoViagem({ viagem: v, motorista, veiculo, aoAbrir }: PropsCartao) {
       accessibilityRole="button"
       accessibilityLabel={`Abrir viagem ${v.origem} para ${v.destino}`}
       onPress={aoAbrir}
-      style={({ pressed }) => [styles.cartao, pressed && styles.pressionado]}>
+      style={({ pressed, hovered }) => [styles.cartao, (pressed || hovered) && styles.cartaoSobre]}>
       <View style={styles.cabecalho}>
         <View style={styles.titulos}>
           <View style={styles.rotaLinha}>
@@ -245,7 +245,8 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   suave: { fontSize: 13, color: Cores.textoSuave },
-  pressionado: { opacity: 0.85 },
+  // mouse em cima: mesmo azul das linhas das tabelas (ex.: Motoristas)
+  cartaoSobre: { backgroundColor: Cores.destaque, borderColor: '#93C5FD' },
   rotaLinha: { flexDirection: 'row', alignItems: 'center', gap: Espaco.xs },
   status: {
     flexDirection: 'row',
