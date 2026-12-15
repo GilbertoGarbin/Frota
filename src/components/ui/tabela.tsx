@@ -23,9 +23,11 @@ type Props<T> = {
   larguraMinima?: number;
   /** clicar na linha (ex.: abrir a edição); a linha ganha destaque ao passar o mouse */
   aoTocar?: (item: T) => void;
+  /** o que o clique na linha faz, para leitores de tela (padrão: "Abre para editar") */
+  dicaToque?: string;
 };
 
-export function Tabela<T>({ colunas, itens, chave, vazio, larguraMinima = 760, aoTocar }: Props<T>) {
+export function Tabela<T>({ colunas, itens, chave, vazio, larguraMinima = 760, aoTocar, dicaToque = 'Abre para editar' }: Props<T>) {
   // largura visível: a tabela ocupa exatamente ela (textos longos quebram em vez de alargar a tabela)
   const [largura, setLargura] = useState(0);
   if (itens.length === 0) {
@@ -65,7 +67,7 @@ export function Tabela<T>({ colunas, itens, chave, vazio, larguraMinima = 760, a
             <Pressable
               key={chave(item)}
               accessibilityRole="button"
-              accessibilityHint="Abre para editar"
+              accessibilityHint={dicaToque}
               onPress={() => aoTocar(item)}
               style={({ pressed, hovered }) => [
                 styles.linha,
