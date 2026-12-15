@@ -10,7 +10,7 @@ import { Botao } from '@/components/ui/botao';
 import { BotaoIcone } from '@/components/ui/botao-icone';
 import { Campo } from '@/components/ui/campo';
 import { CampoData } from '@/components/ui/campo-data';
-import { CartaoResumo, Grade, Secao, SecaoRecolhivel } from '@/components/ui/cartao';
+import { CartaoResumo, Grade, SecaoRecolhivel } from '@/components/ui/cartao';
 import { Janela } from '@/components/ui/janela';
 import { Seletor } from '@/components/ui/seletor';
 import { Selo } from '@/components/ui/selo';
@@ -143,20 +143,64 @@ export function DetalheViagem({ viagemId, nomeMotorista, placa, aoVoltar, aoEdit
       titulo={`${v.origem} → ${v.destino}`}
       subtitulo={`${nomeMotorista} · ${placa} · ${formatarData(v.data_prevista)}`}
       subtituloAoLado
-      acao={<Botao titulo="Voltar" variante="contorno" compacto onPress={aoVoltar} />}>
+      larga
+      acao={
+        <View style={styles.acoesTopo}>
+          <Botao titulo="Editar viagem" variante="azul" compacto onPress={() => aoEditar(v)} />
+          {/* programada: gestor ou admin; iniciada/finalizada: só o admin (o banco confere) */}
+          {podeExcluir ? (
+            <Botao titulo="Excluir viagem" variante="vermelho" compacto onPress={() => setConfirmandoExcluir(true)} />
+          ) : null}
+          <Botao titulo="Voltar" variante="contorno" compacto onPress={aoVoltar} />
+        </View>
+      }>
       {erro ? <Aviso tipo="erro">{erro}</Aviso> : null}
       {erroAcao ? <Aviso tipo="erro">{erroAcao}</Aviso> : null}
 
-      <View style={styles.linha}>
-        <Selo tipo={status === 'finalizada' ? 'sucesso' : status === 'em_andamento' ? 'aviso' : 'info'}>
-          {ROTULO_STATUS[status]}
-        </Selo>
-        {v.cliente ? <Text style={styles.suave}>Cliente: {v.cliente}</Text> : null}
-        {v.carga ? <Text style={styles.suave}>Carga: {v.carga}</Text> : null}
-        {v.data_prevista_chegada ? <Text style={styles.suave}>Chegada prevista: {formatarData(v.data_prevista_chegada)}</Text> : null}
-        {v.endereco_entrega ? <Text style={styles.suave}>Entrega: {v.endereco_entrega}</Text> : null}
-        {v.forma_pagamento_frete ? <Text style={styles.suave}>Pagamento do frete: {v.forma_pagamento_frete}</Text> : null}
-        {v.exige_canhoto ? null : <Text style={styles.suave}>Não exige canhoto</Text>}
+      {confirmandoExcluir ? (
+        <View style={styles.confirmarExclusao}>
+          <Text style={styles.confirmarTitulo}>Excluir esta viagem?</Text>
+          <Text style={styles.confirmarTexto}>
+            {status === 'programada'
+              ? 'A viagem e as contas dela (a receber e o adiantamento) são apagadas.'
+              : 'Apaga a viagem e tudo ligado a ela: abastecimentos, despesas, cargas extras, paradas, documentos e fotos, contas a receber e a pagar (mesmo as já recebidas ou pagas). Manutenções ligadas a ela continuam, sem a ligação.'}{' '}
+            Não dá para desfazer.
+          </Text>
+          <View style={styles.linha}>
+            <Botao
+              titulo="Confirmar exclusão"
+              variante="perigo"
+              compacto
+              onPress={() =>
+                executar(async () => {
+                  await excluirViagem(v.id);
+                  aoVoltar();
+                })
+              }
+            />
+            <Botao titulo="Cancelar" variante="link" compacto onPress={() => setConfirmandoExcluir(false)} />
+          </View>
+        </View>
+      ) : null}
+
+      {/* dados da viagem: cada informação com o título em cima */}
+      <View style={styles.quadro}>
+        <View style={styles.quadroTopo}>
+          <Text style={styles.percursoRotulo}>Dados da viagem</Text>
+          <Selo tipo={status === 'finalizada' ? 'sucesso' : status === 'em_andamento' ? 'aviso' : 'info'}>
+            {ROTULO_STATUS[status]}
+          </Selo>
+        </View>
+        <View style={styles.dados}>
+          <Dado rotulo="Cliente" valor={v.cliente || '—'} largo />
+          <Dado rotulo="Carga" valor={v.carga || '—'} />
+          <Dado rotulo="Previsão de saída" valor={formatarData(v.data_prevista) || '—'} />
+          <Dado rotulo="Previsão de chegada" valor={formatarData(v.data_prevista_chegada) || '—'} />
+          <Dado rotulo="Endereço de entrega" valor={v.endereco_entrega || '—'} largo />
+          <Dado rotulo="Pagamento do frete" valor={v.forma_pagamento_frete || '—'} largo />
+          <Dado rotulo="Canhoto" valor={v.exige_canhoto ? 'Exige' : 'Não exige'} />
+        </View>
+        {v.observacoes ? <Text style={styles.suave}>Observações: {v.observacoes}</Text> : null}
       </View>
 
       <Grade>
@@ -173,7 +217,7 @@ export function DetalheViagem({ viagemId, nomeMotorista, placa, aoVoltar, aoEdit
           cor={corDeSaida(v.combustivel_valor)}
           valor={formatarMoeda(v.combustivel_valor)}
           extra={<SeloCombustivel status={v.combustivel_status} />}
-          detalhe={
+          dica={
             v.combustivel_status === 'estimado'
               ? 'Km rodado × consumo médio; corrige no próximo tanque cheio.'
               : v.combustivel_status === 'apurado'
@@ -213,55 +257,24 @@ export function DetalheViagem({ viagemId, nomeMotorista, placa, aoVoltar, aoEdit
               valor={`${formatarDataHora(v.data_hora_chegada)}${v.local_chegada ? ` · ${v.local_chegada}` : ''}`}
             />
           ) : null}
-          {status === 'em_andamento' && operacao === null ? (
+          {operacao === null && status !== 'finalizada' ? (
             <View style={[styles.linha, styles.percursoAcoes]}>
-              <Botao titulo="Finalizar viagem" compacto onPress={() => setOperacao('finalizar')} />
-              <Botao titulo="Corrigir km" variante="contorno" compacto onPress={() => setCorrigindoKm(true)} />
-              <Botao titulo="Editar viagem" variante="azul" compacto onPress={() => aoEditar(v)} />
+              {status === 'programada' ? (
+                <Botao titulo="Iniciar viagem" compacto onPress={() => setOperacao('iniciar')} />
+              ) : (
+                <>
+                  <Botao titulo="Finalizar viagem" compacto onPress={() => setOperacao('finalizar')} />
+                  <Botao titulo="Corrigir km" variante="contorno" compacto onPress={() => setCorrigindoKm(true)} />
+                </>
+              )}
             </View>
           ) : null}
           {status === 'finalizada' ? (
             <View style={[styles.linha, styles.percursoAcoes]}>
               <Botao titulo="Corrigir km" variante="contorno" compacto onPress={() => setCorrigindoKm(true)} />
-              <Botao titulo="Editar viagem" variante="azul" compacto onPress={() => aoEditar(v)} />
             </View>
-          ) : null}
-          {status === 'programada' && operacao === null ? (
-            <View style={[styles.linha, styles.percursoAcoes]}>
-              <Botao titulo="Iniciar viagem" compacto onPress={() => setOperacao('iniciar')} />
-              <Botao titulo="Editar viagem" variante="azul" compacto onPress={() => aoEditar(v)} />
-            </View>
-          ) : null}
-          {/* programada: gestor ou admin; iniciada/finalizada: só o admin (o banco confere) */}
-          {podeExcluir && operacao === null && !confirmandoExcluir ? (
-            <Botao titulo="Excluir viagem" variante="vermelho" compacto onPress={() => setConfirmandoExcluir(true)} />
           ) : null}
         </View>
-        {confirmandoExcluir ? (
-          <View style={styles.confirmarExclusao}>
-            <Text style={styles.confirmarTitulo}>Excluir esta viagem?</Text>
-            <Text style={styles.confirmarTexto}>
-              {status === 'programada'
-                ? 'A viagem e as contas dela (a receber e o adiantamento) são apagadas.'
-                : 'Apaga a viagem e tudo ligado a ela: abastecimentos, despesas, cargas extras, paradas, documentos e fotos, contas a receber e a pagar (mesmo as já recebidas ou pagas). Manutenções ligadas a ela continuam, sem a ligação.'}{' '}
-              Não dá para desfazer.
-            </Text>
-            <View style={styles.linha}>
-              <Botao
-                titulo="Confirmar exclusão"
-                variante="perigo"
-                compacto
-                onPress={() =>
-                  executar(async () => {
-                    await excluirViagem(v.id);
-                    aoVoltar();
-                  })
-                }
-              />
-              <Botao titulo="Cancelar" variante="link" compacto onPress={() => setConfirmandoExcluir(false)} />
-            </View>
-          </View>
-        ) : null}
         {operacao ? (
           <Janela
             visivel
@@ -291,39 +304,18 @@ export function DetalheViagem({ viagemId, nomeMotorista, placa, aoVoltar, aoEdit
             />
           </Janela>
         ) : null}
-        {v.observacoes ? <Text style={styles.suave}>Observações: {v.observacoes}</Text> : null}
         {v.observacoes_finais ? <Text style={styles.suave}>Observações finais: {v.observacoes_finais}</Text> : null}
       </View>
 
-      <BlocoRecebimentos
-        viagem={v}
-        recebimentos={dados.recebimentos}
-        aoGerar={() => executar(() => gerarRecebimentos(v.id))}
-      />
-
-      <BlocoRegistros
-        dados={dados}
-        aoErro={setErroAcao}
-        placa={placa}
-        aoLancar={recarregar}
-      />
-
-      {status === 'finalizada' && (v.valor_adiantamento > 0 || v.gasto_proprio_bolso > 0) ? (
-        <BlocoPrestacao
-          viagem={v}
-          aoMarcar={(acertado) => executar(() => atualizarViagem(v.id, { adiantamento_acertado: acertado }))}
-        />
-      ) : null}
-
-      {/* raramente usados: no fim, lado a lado no computador */}
-      <View style={styles.ladoALado}>
-        {/* finalizada: o adiantamento não muda mais e os valores já estão na prestação de contas */}
-        {status === 'finalizada' && (v.valor_adiantamento > 0 || v.gasto_proprio_bolso > 0) ? null : (
-          <View style={styles.metade}>
-            <BlocoAdiantamento viagem={v} aoSalvar={(valor) => executar(() => atualizarViagem(v.id, { valor_adiantamento: valor }))} />
-          </View>
-        )}
-        <View style={styles.metade}>
+      {/* duas colunas: à esquerda o dinheiro, à direita adiantamento, documentos e paradas */}
+      <View style={styles.colunas}>
+        <View style={[styles.coluna, styles.colunaLarga]}>
+          <BlocoRecebimentos
+            viagem={v}
+            recebimentos={dados.recebimentos}
+            aoGerar={() => executar(() => gerarRecebimentos(v.id))}
+          />
+          <BlocoRegistros parte="dinheiro" dados={dados} aoErro={setErroAcao} placa={placa} aoLancar={recarregar} />
           <BlocoComplementos
             viagem={v}
             complementos={dados.complementos}
@@ -332,6 +324,18 @@ export function DetalheViagem({ viagemId, nomeMotorista, placa, aoVoltar, aoEdit
             aoAtualizar={(id, c) => executar(() => atualizarComplementoGestor(id, c))}
             aoExcluir={(id) => executar(() => excluirComplemento(id))}
           />
+        </View>
+        <View style={styles.coluna}>
+          {/* finalizada com adiantamento: o valor não muda mais e entra na prestação de contas */}
+          {status === 'finalizada' && (v.valor_adiantamento > 0 || v.gasto_proprio_bolso > 0) ? (
+            <BlocoPrestacao
+              viagem={v}
+              aoMarcar={(acertado) => executar(() => atualizarViagem(v.id, { adiantamento_acertado: acertado }))}
+            />
+          ) : (
+            <BlocoAdiantamento viagem={v} aoSalvar={(valor) => executar(() => atualizarViagem(v.id, { valor_adiantamento: valor }))} />
+          )}
+          <BlocoRegistros parte="outros" dados={dados} aoErro={setErroAcao} placa={placa} aoLancar={recarregar} />
         </View>
       </View>
     </Pagina>
@@ -609,40 +613,56 @@ function BlocoComplementos({ viagem, complementos, recebimentos, aoLancar, aoAtu
   );
 }
 
+/** Data do acerto no fuso do computador (o banco guarda a hora em UTC; à noite já seria o dia seguinte). */
+function dataLocal(iso: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const dois = (n: number) => String(n).padStart(2, '0');
+  return `${dois(d.getDate())}/${dois(d.getMonth() + 1)}/${d.getFullYear()}`;
+}
+
+/** Prestação de contas: valores numa linha (como o Percurso) e a situação do acerto no rodapé. */
 function BlocoPrestacao({ viagem: v, aoMarcar }: { viagem: Viagem; aoMarcar: (acertado: boolean) => Promise<void> }) {
   const saldo = v.adiantamento_saldo ?? 0;
   return (
-    <Secao
-      titulo="Prestação de contas do adiantamento"
-      acao={
-        v.adiantamento_acertado ? (
-          <View style={styles.linha}>
-            <Selo tipo="sucesso">{`Acertado em ${formatarData(v.adiantamento_acertado_em)}`}</Selo>
-            <Botao titulo="Desfazer" variante="link" compacto onPress={() => aoMarcar(false)} />
+    <View style={styles.percurso}>
+      <View style={styles.prestacao}>
+        <View style={styles.prestacaoValores}>
+          <Text style={styles.percursoRotulo}>Prestação de contas do adiantamento</Text>
+          <View style={[styles.percursoLinha, styles.prestacaoLinha]}>
+            <Dado rotulo="Adiantamento" valor={formatarMoeda(v.valor_adiantamento)} />
+            <Dado rotulo="Gasto" valor={formatarMoeda(v.adiantamento_gasto)} />
+            <Dado
+              rotulo={saldo >= 0 ? 'Saldo a devolver' : 'A reembolsar'}
+              valor={formatarMoeda(Math.abs(saldo))}
+              negativo={saldo < 0}
+            />
+            {v.gasto_proprio_bolso > 0 ? <Dado rotulo="Pago do próprio bolso" valor={formatarMoeda(v.gasto_proprio_bolso)} /> : null}
           </View>
-        ) : (
-          <Botao titulo="Marcar como acertado" compacto onPress={() => aoMarcar(true)} />
-        )
-      }>
-      <Grade>
-        <CartaoResumo rotulo="Adiantamento ao motorista" cor={Cores.primaria} valor={formatarMoeda(v.valor_adiantamento)} />
-        <CartaoResumo rotulo="Gasto pelo motorista" cor={corDeSaida(v.adiantamento_gasto)} valor={formatarMoeda(v.adiantamento_gasto)} />
-        <CartaoResumo
-          rotulo={saldo >= 0 ? 'Saldo a devolver pelo motorista' : 'Saldo a reembolsar ao motorista'}
-          cor={saldo >= 0 ? Cores.primaria : Cores.perigo}
-          fundo={saldo >= 0 ? Cores.chipClaro : Cores.perigoFundo}
-          valor={formatarMoeda(Math.abs(saldo))}
-        />
-        {v.gasto_proprio_bolso > 0 ? (
-          <CartaoResumo
-            rotulo="Pago do próprio bolso"
-            cor={LARANJA}
-            valor={formatarMoeda(v.gasto_proprio_bolso)}
-            detalhe="A reembolsar ao motorista, além do saldo do adiantamento."
-          />
-        ) : null}
-      </Grade>
-    </Secao>
+        </View>
+        {/* situação do acerto à direita, uma coisa embaixo da outra */}
+        <View style={styles.prestacaoSituacao}>
+          {v.adiantamento_acertado ? (
+            <>
+              <Selo tipo="sucesso">{`Acertado em ${dataLocal(v.adiantamento_acertado_em)}`}</Selo>
+              <Botao titulo="Desfazer" variante="link" mini onPress={() => aoMarcar(false)} />
+            </>
+          ) : (
+            <>
+              <Text style={styles.suave}>Ainda não acertado</Text>
+              <Botao titulo="Marcar como acertado" compacto onPress={() => aoMarcar(true)} />
+            </>
+          )}
+        </View>
+      </View>
+      {saldo < 0 || v.gasto_proprio_bolso > 0 ? (
+        <Text style={styles.suave}>
+          {saldo < 0 ? 'O motorista gastou mais que o adiantamento: a empresa reembolsa a diferença.' : ''}
+          {saldo < 0 && v.gasto_proprio_bolso > 0 ? ' ' : ''}
+          {v.gasto_proprio_bolso > 0 ? 'O pago do próprio bolso também é reembolsado ao motorista.' : ''}
+        </Text>
+      ) : null}
+    </View>
   );
 }
 
@@ -877,9 +897,9 @@ function FormCorrigirKm({ viagem, aoConcluir, aoCancelar }: { viagem: Viagem; ao
 }
 
 /** "Km inicial" pequeno em cima, valor embaixo */
-function Dado({ rotulo, valor, negativo }: { rotulo: string; valor: string; negativo?: boolean }) {
+function Dado({ rotulo, valor, negativo, largo }: { rotulo: string; valor: string; negativo?: boolean; largo?: boolean }) {
   return (
-    <View style={styles.dado}>
+    <View style={[styles.dado, largo && styles.dadoLargo]}>
       <Text style={styles.dadoRotulo}>{rotulo}</Text>
       <Text style={[styles.dadoValor, negativo && styles.negativo]}>{valor}</Text>
     </View>
@@ -1000,7 +1020,7 @@ function SituacaoPagamento({ pagamento, viagemId }: { pagamento: Pagamento | und
   );
 }
 
-function BlocoRegistros({ dados, placa, aoErro, aoLancar }: PropsRegistros) {
+function BlocoRegistros({ parte, dados, placa, aoErro, aoLancar }: PropsRegistros & { parte: 'dinheiro' | 'outros' }) {
   const { viagem, abastecimentos, despesas, paradas, documentos, pagamentos } = dados;
   const secaoDaVolta = useSecaoDaVolta();
   const pagamentoDo = (campo: 'abastecimento_id' | 'despesa_id', id: string) => pagamentos.find((p) => p[campo] === id);
@@ -1074,37 +1094,37 @@ function BlocoRegistros({ dados, placa, aoErro, aoLancar }: PropsRegistros) {
 
   return (
     <>
-      <SecaoRecolhivel
-        titulo="Abastecimentos"
-        abertaInicial={secaoDaVolta === 'abastecimento'}
-        icone={{ nome: 'gas-station', cor: LARANJA }}
-        resumo={resumoLista(abastecimentos.length, 'abastecimento', 'abastecimentos', somar(abastecimentos.map((a) => a.total)))}
-        extra={seloAPagar(pagamentos.filter((p) => p.origem === 'abastecimento'))}
-        acao={botaoLancar('abastecimento', 'Lançar abastecimento')}>
-        {abastecimentos.length === 0 ? <Text style={styles.suave}>Nenhum abastecimento nesta viagem.</Text> : null}
-        {abastecimentos.map((a) => (
-          <LinhaItem key={a.id} style={[styles.item, styles.itemBaixo]}>
-            {textoClicavel(
-              'Editar abastecimento',
-              () => setEditando({ tipo: 'abastecimento', item: a }),
-              <Text style={styles.texto}>
-                {formatarMoeda(a.total)} · {formatarDecimal(a.litros, a.litros % 1 === 0 ? 0 : 3)} L a {formatarDecimal(a.preco_litro, Math.round(a.preco_litro * 10_000) % 10 === 0 ? 3 : 4)}
-                <Text style={styles.suave}>
-                  {` · ${formatarData(a.data)} · ${formatarKm(a.km)}`}
-                  {a.posto ? ` · ${a.posto}` : ''} · {ROTULO_PAGAMENTO[a.forma_pagamento as FormaPagamento]}
-                </Text>
-              </Text>,
-            )}
-            {a.tanque_cheio ? <Selo tipo="info">Tanque cheio</Selo> : null}
-            {comprovante(a.comprovante_path)}
-            <SituacaoPagamento pagamento={pagamentoDo('abastecimento_id', a.id)} viagemId={viagem.id} />
-            {acaoRemover('abastecimento', a.id, pagamentoDo('abastecimento_id', a.id))}
-          </LinhaItem>
-        ))}
-      </SecaoRecolhivel>
+      {parte === 'dinheiro' ? (
+        <>
+          <SecaoRecolhivel
+            titulo="Abastecimentos"
+            abertaInicial={secaoDaVolta === 'abastecimento'}
+            icone={{ nome: 'gas-station', cor: LARANJA }}
+            resumo={resumoLista(abastecimentos.length, 'abastecimento', 'abastecimentos', somar(abastecimentos.map((a) => a.total)))}
+            extra={seloAPagar(pagamentos.filter((p) => p.origem === 'abastecimento'))}
+            acao={botaoLancar('abastecimento', 'Lançar abastecimento')}>
+            {abastecimentos.length === 0 ? <Text style={styles.suave}>Nenhum abastecimento nesta viagem.</Text> : null}
+            {abastecimentos.map((a) => (
+              <LinhaItem key={a.id} style={[styles.item, styles.itemBaixo]}>
+                {textoClicavel(
+                  'Editar abastecimento',
+                  () => setEditando({ tipo: 'abastecimento', item: a }),
+                  <Text style={styles.texto}>
+                    {formatarMoeda(a.total)} · {formatarDecimal(a.litros, a.litros % 1 === 0 ? 0 : 3)} L a {formatarDecimal(a.preco_litro, Math.round(a.preco_litro * 10_000) % 10 === 0 ? 3 : 4)}
+                    <Text style={styles.suave}>
+                      {` · ${formatarData(a.data)} · ${formatarKm(a.km)}`}
+                      {a.posto ? ` · ${a.posto}` : ''} · {ROTULO_PAGAMENTO[a.forma_pagamento as FormaPagamento]}
+                    </Text>
+                  </Text>,
+                )}
+                {a.tanque_cheio ? <Selo tipo="info">Tanque cheio</Selo> : null}
+                {comprovante(a.comprovante_path)}
+                <SituacaoPagamento pagamento={pagamentoDo('abastecimento_id', a.id)} viagemId={viagem.id} />
+                {acaoRemover('abastecimento', a.id, pagamentoDo('abastecimento_id', a.id))}
+              </LinhaItem>
+            ))}
+          </SecaoRecolhivel>
 
-      <View style={styles.ladoALado}>
-        <View style={styles.metade}>
           <SecaoRecolhivel
             titulo="Despesas"
             abertaInicial={secaoDaVolta === 'despesa'}
@@ -1135,8 +1155,9 @@ function BlocoRegistros({ dados, placa, aoErro, aoLancar }: PropsRegistros) {
               </LinhaItem>
             ))}
           </SecaoRecolhivel>
-        </View>
-        <View style={styles.metade}>
+        </>
+      ) : (
+        <>
           <SecaoRecolhivel
             titulo="Documentos"
             icone={{ nome: 'file-document-outline', cor: Cores.textoSuave }}
@@ -1156,26 +1177,26 @@ function BlocoRegistros({ dados, placa, aoErro, aoLancar }: PropsRegistros) {
               </LinhaItem>
             ))}
           </SecaoRecolhivel>
-        </View>
-      </View>
 
-      {paradas.length > 0 ? (
-        <SecaoRecolhivel titulo="Paradas" icone={{ nome: 'map-marker-outline', cor: Cores.textoSuave }} resumo={`${paradas.length} ${paradas.length === 1 ? 'parada' : 'paradas'}`}>
-          {paradas.map((p) => (
-            <LinhaItem key={p.id} style={styles.item}>
-              <View style={styles.itemTexto}>
-                <Text style={styles.texto}>
-                  {p.local_nome} {p.avaliacao_estrelas ? '★'.repeat(p.avaliacao_estrelas) + '☆'.repeat(5 - p.avaliacao_estrelas) : ''}
-                </Text>
-                <Text style={styles.suave}>
-                  {p.tipo} · {formatarDataHora(p.data_hora)}
-                  {p.comentario ? ` · ${p.comentario}` : ''}
-                </Text>
-              </View>
-            </LinhaItem>
-          ))}
-        </SecaoRecolhivel>
-      ) : null}
+          {paradas.length > 0 ? (
+            <SecaoRecolhivel titulo="Paradas" icone={{ nome: 'map-marker-outline', cor: Cores.textoSuave }} resumo={`${paradas.length} ${paradas.length === 1 ? 'parada' : 'paradas'}`}>
+              {paradas.map((p) => (
+                <LinhaItem key={p.id} style={styles.item}>
+                  <View style={styles.itemTexto}>
+                    <Text style={styles.texto}>
+                      {p.local_nome} {p.avaliacao_estrelas ? '★'.repeat(p.avaliacao_estrelas) + '☆'.repeat(5 - p.avaliacao_estrelas) : ''}
+                    </Text>
+                    <Text style={styles.suave}>
+                      {p.tipo} · {formatarDataHora(p.data_hora)}
+                      {p.comentario ? ` · ${p.comentario}` : ''}
+                    </Text>
+                  </View>
+                </LinhaItem>
+              ))}
+            </SecaoRecolhivel>
+          ) : null}
+        </>
+      )}
 
       {aberto === 'abastecimento' ? (
         <Janela visivel titulo="Novo abastecimento" aoFechar={fechar}>
@@ -1211,8 +1232,22 @@ const styles = StyleSheet.create({
   formularioJanela: { gap: Espaco.md },
   acoesLinha: { flexDirection: 'row', alignItems: 'center', gap: Espaco.xs },
   cabecalhoCartao: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Espaco.md },
-  ladoALado: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: Espaco.lg },
-  metade: { flexGrow: 1, flexBasis: 380, minWidth: 0 },
+  acoesTopo: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Espaco.sm },
+  // seções: coluna do dinheiro mais larga; abaixo de ~900 px viram uma coluna só
+  colunas: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: Espaco.lg },
+  coluna: { flexGrow: 2, flexBasis: 360, minWidth: 0, gap: Espaco.lg },
+  colunaLarga: { flexGrow: 3, flexBasis: 520 },
+  quadro: {
+    gap: Espaco.md,
+    paddingHorizontal: Espaco.lg,
+    paddingVertical: Espaco.md,
+    borderWidth: 1,
+    borderColor: Cores.borda,
+    borderRadius: Raio.md,
+    backgroundColor: Cores.branco,
+  },
+  quadroTopo: { flexDirection: 'row', alignItems: 'center', gap: Espaco.md },
+  dados: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Espaco.xl, rowGap: Espaco.md },
   // valores adicionais: valor e data estreitos, a descrição ocupa o resto
   linhaAdicional: { flexDirection: 'row', flexWrap: 'wrap', gap: Espaco.md },
   campoCurto: { flexGrow: 1, flexBasis: 140, maxWidth: 200 },
@@ -1229,6 +1264,10 @@ const styles = StyleSheet.create({
   percursoLinha: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: Espaco.xl, rowGap: Espaco.sm },
   percursoRotulo: { fontSize: 16, fontWeight: '700', color: Cores.texto },
   percursoAcoes: { marginLeft: 'auto' },
+  prestacao: { flexDirection: 'row', alignItems: 'flex-start', gap: Espaco.md },
+  prestacaoValores: { flexGrow: 1, flexShrink: 1, minWidth: 0, gap: Espaco.sm },
+  prestacaoLinha: { columnGap: Espaco.lg },
+  prestacaoSituacao: { flexShrink: 0, alignItems: 'flex-end', gap: Espaco.xs },
   confirmarExclusao: {
     gap: Espaco.sm,
     marginTop: Espaco.sm,
@@ -1240,7 +1279,8 @@ const styles = StyleSheet.create({
   },
   confirmarTitulo: { fontSize: 15, fontWeight: '700', color: '#991B1B' },
   confirmarTexto: { fontSize: 13, color: Cores.texto },
-  dado: { gap: 1 },
+  dado: { gap: 1, flexShrink: 1 },
+  dadoLargo: { flexBasis: 220, flexGrow: 1, maxWidth: 360 },
   dadoRotulo: { fontSize: 11, fontWeight: '600', letterSpacing: 0.4, textTransform: 'uppercase', color: Cores.textoSuave },
   dadoValor: { fontSize: 15, fontWeight: '600', color: Cores.texto },
   negativo: { color: Cores.perigo },

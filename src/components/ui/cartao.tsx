@@ -61,18 +61,37 @@ type PropsResumo = {
   variacao?: { texto: string; bom: boolean | null };
   /** conteúdo extra ao lado do rótulo (ex.: selo Estimado/Apurado) */
   extra?: ReactNode;
-  /** cabem mais cartões na linha (ex.: cinco no topo do detalhe da viagem) */
+  /** cabem mais cartões na linha (ex.: cinco no topo do detalhe da viagem); também mais baixos */
   estreito?: boolean;
+  /** explicação que só aparece num ⓘ ao lado do rótulo (mouse em cima ou toque) */
+  dica?: string;
   onPress?: () => void;
 };
 
 /** Cartão de total com faixa colorida à esquerda. Usar dentro de uma Grade. */
-export function CartaoResumo({ rotulo, valor, detalhe, cor, apagado, fundo, variacao, extra, estreito, onPress }: PropsResumo) {
+export function CartaoResumo({ rotulo, valor, detalhe, cor, apagado, fundo, variacao, extra, estreito, dica, onPress }: PropsResumo) {
+  const [dicaAberta, setDicaAberta] = useState(false);
   const conteudo = (
     <>
-      <View style={styles.linhaRotulo}>
+      <View style={[styles.linhaRotulo, dicaAberta && styles.rotuloPorCima]}>
         <Text style={styles.rotulo}>{rotulo}</Text>
+        {dica ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Explicação: ${dica}`}
+            onPress={() => setDicaAberta((v) => !v)}
+            onHoverIn={() => setDicaAberta(true)}
+            onHoverOut={() => setDicaAberta(false)}
+            hitSlop={8}>
+            <MaterialCommunityIcons name="information-outline" size={15} color={Cores.textoSuave} />
+          </Pressable>
+        ) : null}
         {extra}
+        {dica && dicaAberta ? (
+          <View style={styles.balao} pointerEvents="none">
+            <Text style={styles.balaoTexto}>{dica}</Text>
+          </View>
+        ) : null}
       </View>
       <Text style={[styles.valorResumo, { color: apagado ? Cores.texto : cor }]}>{valor}</Text>
       {variacao ? (
@@ -91,7 +110,7 @@ export function CartaoResumo({ rotulo, valor, detalhe, cor, apagado, fundo, vari
       ) : null}
     </>
   );
-  const estilo = [styles.resumo, estreito && styles.resumoEstreito, { borderLeftColor: cor }, fundo ? { backgroundColor: fundo } : null];
+  const estilo = [styles.resumo, estreito && styles.resumoEstreito, dicaAberta && styles.resumoPorCima, { borderLeftColor: cor }, fundo ? { backgroundColor: fundo } : null];
   return onPress ? (
     <Pressable
       accessibilityRole="link"
@@ -186,7 +205,8 @@ const styles = StyleSheet.create({
   recolhivelIcone: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   secaoRecolhivel: { paddingVertical: Espaco.sm },
   recolhivelResumo: { fontSize: 14, color: Cores.textoSuave },
-  grade: { flexDirection: 'row', flexWrap: 'wrap', gap: Espaco.md },
+  // zIndex: o balão do ⓘ de um cartão passa por cima do bloco que vem embaixo da grade
+  grade: { flexDirection: 'row', flexWrap: 'wrap', gap: Espaco.md, zIndex: 1 },
   indicador: { flexGrow: 1, flexBasis: 200, gap: 4, padding: Espaco.lg, borderRadius: Raio.md },
   borda: { borderWidth: 1, borderColor: Cores.borda },
   resumo: {
@@ -201,7 +221,22 @@ const styles = StyleSheet.create({
     borderLeftWidth: 4,
     backgroundColor: Cores.branco,
   },
-  resumoEstreito: { flexBasis: 170 },
+  resumoEstreito: { flexBasis: 170, paddingVertical: Espaco.sm },
+  // o balão da explicação fica por cima do que vem embaixo
+  resumoPorCima: { zIndex: 10 },
+  rotuloPorCima: { zIndex: 2 },
+  balao: {
+    position: 'absolute',
+    top: '100%',
+    left: 0,
+    width: 240,
+    marginTop: 4,
+    zIndex: 10,
+    padding: Espaco.sm,
+    borderRadius: Raio.sm,
+    backgroundColor: Cores.texto,
+  },
+  balaoTexto: { fontSize: 12, lineHeight: 17, color: Cores.branco },
   valorResumo: { fontSize: 20, fontWeight: '700' },
   variacao: { fontWeight: '700' },
   resumoSobre: { boxShadow: '0 4px 14px rgba(15, 23, 42, 0.10)' },
