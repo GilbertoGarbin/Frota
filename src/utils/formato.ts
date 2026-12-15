@@ -102,20 +102,39 @@ export function formatarKm(valor: number | null | undefined): string {
   return `${valor.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} km`;
 }
 
-/** Máscara de digitação dd/mm/aaaa */
+/**
+ * Máscara de digitação dd/mm/aaaa. Ao corrigir no meio (apagar o 4 de 14/12/2026), dia, mês e ano
+ * ficam cada um no seu lugar ("1/12/2026"), sem empurrar os números e sem tirar o cursor dali.
+ */
 export function mascararData(texto: string): string {
+  const LIMITES = [2, 2, 4];
+  const partes = texto.split('/').slice(0, 3).map(soDigitos);
+  // as barras já existem e nenhuma parte do meio passou do tamanho: só limpa cada parte
+  const noLugar = partes.length > 1 && partes.slice(0, -1).every((p, i) => p.length <= LIMITES[i]);
+  if (noLugar) {
+    const ultima = partes.length - 1;
+    const resto = partes[ultima];
+    // digitando no fim: a última parte que encheu passa para a próxima (14/12 + 2 → 14/12/2)
+    if (ultima < 2 && resto.length > LIMITES[ultima]) {
+      return mascararData([...partes.slice(0, ultima), resto.slice(0, LIMITES[ultima]), resto.slice(LIMITES[ultima])].join('/'));
+    }
+    partes[ultima] = resto.slice(0, LIMITES[ultima]);
+    return partes.join('/');
+  }
   const d = soDigitos(texto).slice(0, 8);
   if (d.length <= 2) return d;
   if (d.length <= 4) return `${d.slice(0, 2)}/${d.slice(2)}`;
   return `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`;
 }
 
-/** "31/12/2027" → "2027-12-31". null para vazio; undefined para data inválida. */
+/** "31/12/2027" (ou "1/5/2027") → "2027-12-31". null para vazio; undefined para data inválida. */
 export function lerData(texto: string): string | null | undefined {
   if (!texto.trim()) return null;
-  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(texto.trim());
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(texto.trim());
   if (!m) return undefined;
-  const [, dia, mes, ano] = m;
+  const [, d1, m1, ano] = m;
+  const dia = d1.padStart(2, '0');
+  const mes = m1.padStart(2, '0');
   const data = new Date(Date.UTC(Number(ano), Number(mes) - 1, Number(dia)));
   const confere =
     data.getUTCFullYear() === Number(ano) &&
